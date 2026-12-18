@@ -184,11 +184,13 @@ pub(crate) fn public_key_from_signature(
 ) -> Node {
     debug_assert_eq!(signature.len(), WOTS_SIG_LEN);
     let mut ends = [[0; N]; WOTS_CHAINS];
-    for (c, (end, node)) in ends.iter_mut().zip(signature.as_chunks::<N>().0).enumerate() {
-        *end = *node;
+    for c in 0..WOTS_CHAINS {
+        let mut end = [0; N];
+        end.copy_from_slice(&signature[N * c..N * (c + 1)]);
         for step in WOTS_STEPS - digits.0[c]..WOTS_STEPS {
-            *end = chain_step(public_seed, end, address, c, step);
+            end = chain_step(public_seed, &end, address, c, step);
         }
+        ends[c] = end;
     }
     fold(public_seed, &mut ends, address)
 }

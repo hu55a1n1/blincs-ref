@@ -71,25 +71,32 @@ pub(crate) fn roots_from_signature(
     public_seed: &Bytes32,
     slot: u32,
     fors_root: Node,
-    mut section: &[u8],
+    section: &[u8],
 ) -> [Node; 3] {
     let mut roots = [fors_root; 3];
     let mut node = fors_root;
     let mut rem = slot;
-    for ((layer, height), root) in (0..).zip(HT_HEIGHTS).zip(&mut roots) {
+    let mut offset = 0;
+    // An index loop: Aeneas models a range loop, and it does not model `zip` on mutable items.
+    #[allow(clippy::needless_range_loop)]
+    for layer in 0..3 {
+        let height = HT_HEIGHTS[layer];
+        let layer = layer as u32;
         let address = HtAddress { layer, tree: rem >> height, leaf: rem & ((1 << height) - 1) };
-        let (wots_signature, rest) = section.split_at(WOTS_SIG_LEN);
-        let (auth, rest) = rest.split_at(N * height as usize);
-        section = rest;
+        let auth_offset = offset + WOTS_SIG_LEN;
+        let end = auth_offset + N * height as usize;
+        let wots_signature = &section[offset..auth_offset];
+        let auth = &section[auth_offset..end];
 
         let digits = wots::unrank(&node);
         let leaf = wots::public_key_from_signature(public_seed, address, &digits, wots_signature);
         node = root_from_path(public_seed, leaf, address.leaf, auth, |h, u| {
             tweak::ht_node(layer, address.tree, h, u)
         });
-        *root = node;
+        roots[layer as usize] = node;
         rem = address.tree;
+        offset = end;
     }
-    debug_assert_eq!(section, []);
+    debug_assert_eq!(offset, section.len());
     roots
 }
