@@ -2,3 +2,10 @@ import BlincsRef.Funs
 import BlincsRef.Proofs.Parse
 import BlincsRef.Proofs.Tweak
 import BlincsRef.Proofs.Merkle
+import BlincsRef.Proofs.HashSeam
+import BlincsRef.Proofs.MerkleBytes
+import BlincsRef.Proofs.MerkleLevels
+import BlincsRef.Proofs.MerkleTree
+import BlincsRef.Proofs.QuadFold
+import BlincsRef.Proofs.Treehash
+import BlincsRef.Proofs.Fors
