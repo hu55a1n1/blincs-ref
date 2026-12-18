@@ -227,29 +227,3 @@ opaque hash.model : hash.Model
 /-- [blincs_ref::hash::prf]:
     Source: 'src/hash.rs' -/
 @[reducible] def hash.prf := hash.model.prf
-
-/-! ## Part 3: crate functions that are opaque in the extraction
-
-`extract.sh` gives the option `--opaque` for these functions. Each one stays an axiom. -/
-
-/-- [blincs_ref::fors::sign]:
-    Source: 'src/fors.rs', lines 20:0-58:1 -/
-axiom fors.sign
-  :
-  Array Std.U8 32#usize → Array Std.U8 32#usize → digest.Selectors →
-    Slice Std.U8 → Result ((Array Std.U8 16#usize) × (Slice Std.U8))
-
-/-- [blincs_ref::hazmat::build_layer2]:
-    Source: 'src/hazmat.rs', lines 189:0-197:1 -/
-axiom hazmat.build_layer2
-  :
-  Array Std.U8 64#usize → hazmat.HMin → Slice (Array Std.U8 16#usize) →
-    Result (Slice (Array Std.U8 16#usize))
-
-/-- [blincs_ref::hypertree::sign_subtree]:
-    Source: 'src/hypertree.rs', lines 34:0-65:1 -/
-axiom hypertree.sign_subtree
-  :
-  Array Std.U8 32#usize → Array Std.U8 32#usize → tweak.HtAddress →
-    Std.U32 → Array Std.U8 16#usize → Slice Std.U8 → Slice Std.U8 →
-    Result ((Array Std.U8 16#usize) × (Slice Std.U8) × (Slice Std.U8))

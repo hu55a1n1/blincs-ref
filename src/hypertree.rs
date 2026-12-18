@@ -2,29 +2,11 @@
 
 use crate::{
     hash::Bytes32,
-    merkle::{is_sibling, root_from_path, treehash},
+    merkle::{copy_auth, root_from_path, treehash_step},
     params::{HT_HEIGHTS, N, Node, TOP_HEIGHT, WOTS_SIG_LEN},
     tweak::{self, HtAddress},
     wots,
 };
-
-/// Computes the layer-2 root and gives each node of layer 2 to `visit(h, u, node)`.
-///
-/// This is the tree build of `KeyGen_internal`.
-pub(crate) fn top_root(
-    sk_seed: &Bytes32,
-    public_seed: &Bytes32,
-    visit: impl FnMut(u32, u32, &Node),
-) -> Node {
-    treehash(
-        public_seed,
-        TOP_HEIGHT,
-        0,
-        |leaf| wots::public_key(sk_seed, public_seed, HtAddress { layer: 2, tree: 0, leaf }),
-        |h, u| tweak::ht_node(2, 0, h, u),
-        visit,
-    )
-}
 
 /// Signs `digest` with the WOTS-MT key pair at `address` and returns the
 /// node `(height, address.leaf >> height)` of the subtree.
@@ -42,26 +24,23 @@ pub(crate) fn sign_subtree(
 ) -> Node {
     debug_assert!(wots_signature.len() == WOTS_SIG_LEN && auth.len() == N * height as usize);
     let digits = wots::unrank(digest);
-    treehash(
-        public_seed,
-        height,
-        address.leaf >> height,
-        |leaf| {
-            let leaf_address = HtAddress { leaf, ..address };
-            if leaf == address.leaf {
-                let digits = Some(&digits);
-                wots::public_key_capture(sk_seed, public_seed, leaf_address, digits, wots_signature)
-            } else {
-                wots::public_key(sk_seed, public_seed, leaf_address)
-            }
-        },
-        |h, u| tweak::ht_node(address.layer, address.tree, h, u),
-        |h, u, node| {
-            if is_sibling(address.leaf, h, u) {
-                auth[N * h as usize..][..N].copy_from_slice(node);
-            }
-        },
-    )
+    let mut pending = [[0; N]; TOP_HEIGHT as usize + 1];
+    let first_leaf = (address.leaf >> height) << height;
+    for offset in 0..1 << height {
+        let leaf = first_leaf + offset;
+        let leaf_address = HtAddress { leaf, ..address };
+        let leaf_node = if leaf == address.leaf {
+            let digits = Some(&digits);
+            wots::public_key_capture(sk_seed, public_seed, leaf_address, digits, wots_signature)
+        } else {
+            wots::public_key(sk_seed, public_seed, leaf_address)
+        };
+        let top = treehash_step(public_seed, &mut pending, height, leaf, &leaf_node, |h, u| {
+            tweak::ht_node(address.layer, address.tree, h, u)
+        });
+        copy_auth(&pending, top, leaf, address.leaf, auth);
+    }
+    pending[height as usize]
 }
 
 /// Computes the roots of the three layers that the hypertree section of a signature gives.

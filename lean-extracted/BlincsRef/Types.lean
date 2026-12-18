@@ -70,30 +70,34 @@ def digest.parse.closure := Array Std.U8 32#usize
 @[reducible]
 def fors.fold.closure := Std.U32
 
+/-- [blincs_ref::fors::sign::{closure}]
+    Source: 'src/fors.rs', lines 46:86-48:13 -/
+def fors.sign.closure := Std.U32 × Std.U32
+
 /-- [blincs_ref::fors::root_from_signature::{closure}]
-    Source: 'src/fors.rs', lines 74:72-76:9 -/
+    Source: 'src/fors.rs', lines 70:72-72:9 -/
 def fors.root_from_signature.closure := Std.U32 × Std.U32
 
 /-- [blincs_ref::hazmat::HMin]
-    Source: 'src/hazmat.rs', lines 40:0-40:20
+    Source: 'src/hazmat.rs', lines 41:0-41:20
     Visibility: public -/
 @[reducible]
 def hazmat.HMin := Std.U8
 
 /-- [blincs_ref::hazmat::Layer2]
-    Source: 'src/hazmat.rs', lines 80:0-80:45
+    Source: 'src/hazmat.rs', lines 81:0-81:45
     Visibility: public -/
 @[reducible]
 def hazmat.Layer2 := Slice (Array Std.U8 16#usize)
 
 /-- [blincs_ref::hazmat::LengthError]
-    Source: 'src/hazmat.rs', lines 117:0-117:23
+    Source: 'src/hazmat.rs', lines 118:0-118:23
     Visibility: public -/
 @[reducible]
 def hazmat.LengthError := Unit
 
 /-- [blincs_ref::hazmat::SignError]
-    Source: 'src/hazmat.rs', lines 130:0-135:1
+    Source: 'src/hazmat.rs', lines 131:0-136:1
     Visibility: public -/
 @[discriminant isize]
 inductive hazmat.SignError where
@@ -101,7 +105,7 @@ inductive hazmat.SignError where
 | SelfCheck : hazmat.SignError
 
 /-- [blincs_ref::hazmat::VerifyError]
-    Source: 'src/hazmat.rs', lines 150:0-150:23
+    Source: 'src/hazmat.rs', lines 151:0-151:23
     Visibility: public -/
 @[reducible]
 def hazmat.VerifyError := Unit
@@ -123,23 +127,22 @@ def wots.fold.closure := tweak.HtAddress
 @[reducible]
 def wots.Digits := Array Std.U8 64#usize
 
+/-- [blincs_ref::hazmat::build_layer2::{closure}]
+    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+@[reducible]
+def hazmat.build_layer2.closure := Unit
+
 /-- [blincs_ref::wots::unrank::{closure}]
     Source: 'src/wots.rs', lines 68:60-68:71 -/
 @[reducible]
 def wots.unrank.closure := Unit
 
 /-- [blincs_ref::hypertree::roots_from_signature::{closure}]
-    Source: 'src/hypertree.rs', lines 93:69-95:9 -/
+    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
 def hypertree.roots_from_signature.closure := Std.U32 × Std.U32
 
-/-- [blincs_ref::hypertree::top_root::{closure#1}]
-    Source: 'src/hypertree.rs', lines 24:8-24:41 -/
-@[reducible]
-def hypertree.top_root.closure_1 (T0 : Type _) := Unit
-
-/-- [blincs_ref::hypertree::top_root::{closure}]
-    Source: 'src/hypertree.rs', lines 23:8-23:92 -/
-def hypertree.top_root.closure (T0 : Type _) :=
-  Array Std.U8 32#usize × Array Std.U8 32#usize
+/-- [blincs_ref::hypertree::sign_subtree::{closure}]
+    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+def hypertree.sign_subtree.closure := Std.U32 × Std.U32
 
 end blincs_ref

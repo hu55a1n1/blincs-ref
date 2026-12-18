@@ -20,11 +20,8 @@ CHARON="$(build charon)/bin/charon"
 AENEAS="$(build aeneas)/bin/aeneas"
 
 # Charon: Rust to LLBC.
-# Roots: the three hazmat functions, and all functions of the scheme modules. The module roots
-# keep the functions below an opaque function in the output.
-# Opaque: the module `hash`, which is the seam to BLAKE3, and three functions of the signer.
-# For these three functions Aeneas at this revision gives Lean code that does not type-check:
-# they give closures that capture mutable borrows to `treehash`.
+# Roots: the three hazmat functions, and all functions of the scheme modules.
+# Opaque: the module `hash`, which is the seam to BLAKE3.
 cd "$CRATE"
 "$CHARON" cargo --preset aeneas \
   --start-from 'crate::hazmat::sign' \
@@ -36,9 +33,6 @@ cd "$CRATE"
   --start-from 'crate::wots::_' \
   --start-from 'crate::hypertree::_' \
   --opaque 'crate::hash::_' \
-  --opaque 'crate::fors::sign' \
-  --opaque 'crate::hazmat::build_layer2' \
-  --opaque 'crate::hypertree::sign_subtree' \
   --dest-file "$TMP/blincs_ref.llbc" \
   -- --no-default-features --features hazmat
 

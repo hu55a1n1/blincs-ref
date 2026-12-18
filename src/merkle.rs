@@ -6,40 +6,49 @@ use crate::{
     tweak::Tweak,
 };
 
-/// Computes the node `(height, index)` of a binary Merkle tree.
+/// The pending nodes of a treehash pass: one node for each height `0..=14`.
+pub(crate) type Pending = [Node; TOP_HEIGHT as usize + 1];
+
+/// One step of the treehash of a binary Merkle tree: adds the leaf with index `leaf`.
 ///
-/// The function visits the `2^height` leaves below the node from left to
-/// right. It keeps one pending node for each height, thus it uses no heap.
+/// To compute the node `(height, index)`, call this function for the
+/// `2^height` leaves below the node, from left to right, with one `pending`
+/// array. The node is then `pending[height]`. The pass uses no heap.
 ///
-/// - `leaf(g)` returns the leaf with index `g`.
-/// - `tweak(h, u)` returns the tweak of the internal node `(h, u)`.
-/// - `visit(h, u, node)` receives each computed node, the leaves included.
-pub(crate) fn treehash(
+/// The step computes the nodes `(h, leaf >> h)` for the heights `0..=top`
+/// and stores them in `pending[0..=top]`. It returns `top`.
+/// `tweak(h, u)` returns the tweak of the internal node `(h, u)`.
+pub(crate) fn treehash_step(
     public_seed: &Bytes32,
+    pending: &mut Pending,
     height: u32,
-    index: u32,
-    mut leaf: impl FnMut(u32) -> Node,
+    leaf: u32,
+    leaf_node: &Node,
     tweak: impl Fn(u32, u32) -> Tweak,
-    mut visit: impl FnMut(u32, u32, &Node),
-) -> Node {
+) -> u32 {
     debug_assert!(height <= TOP_HEIGHT);
-    // `pending[h]` holds the last computed node at height `h`.
-    let mut pending = [[0; N]; TOP_HEIGHT as usize + 1];
-    let first_leaf = index << height;
-    for offset in 0..1 << height {
-        let (mut h, mut u) = (0, first_leaf + offset);
-        let mut node = leaf(u);
-        visit(h, u, &node);
-        // A node with an odd index is a right child. Its left sibling is pending.
-        while h < height && u & 1 == 1 {
-            let block = [pending[h as usize], node];
-            (h, u) = (h + 1, u >> 1);
-            node = thf16(public_seed, block.as_flattened(), tweak(h, u));
-            visit(h, u, &node);
-        }
+    let (mut h, mut u, mut node) = (0, leaf, *leaf_node);
+    // A node with an odd index is a right child. Its left sibling is pending.
+    while h < height && u & 1 == 1 {
+        let block = [pending[h as usize], node];
         pending[h as usize] = node;
+        (h, u) = (h + 1, u >> 1);
+        node = thf16(public_seed, block.as_flattened(), tweak(h, u));
     }
-    pending[height as usize]
+    pending[h as usize] = node;
+    h
+}
+
+/// Copies the nodes of one treehash step that are on the authentication path of `target`.
+///
+/// `top` is the result of [`treehash_step`] for the leaf `leaf`. The node
+/// of the height `h` goes to `auth[16 * h..]`.
+pub(crate) fn copy_auth(pending: &Pending, top: u32, leaf: u32, target: u32, auth: &mut [u8]) {
+    for h in 0..=top {
+        if is_sibling(target, h, leaf >> h) {
+            auth[N * h as usize..N * (h as usize + 1)].copy_from_slice(&pending[h as usize]);
+        }
+    }
 }
 
 /// Returns `true` if the node `(height, index)` is on the authentication path of `leaf`.

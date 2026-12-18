@@ -21,6 +21,7 @@ use crate::{
     fors,
     hash::{self, Bytes32, prf},
     hypertree,
+    merkle::treehash_step,
     params::{
         FORS_OFFSET, HT_HEIGHTS, HT_OFFSET, KEYPAIR_SEED_LEN, N, Node, SIGNATURE_LEN, TOP_HEIGHT,
         VERIFYING_KEY_LEN, WOTS_SIG_LEN,
@@ -189,11 +190,17 @@ pub fn keygen(
 pub(crate) fn build_layer2(seed: &[u8; KEYPAIR_SEED_LEN], h_min: HMin, nodes: &mut [Node]) {
     debug_assert_eq!(nodes.len(), h_min.node_count());
     let (sk_seed, public_seed) = split_seed(seed);
-    hypertree::top_root(sk_seed, public_seed, |h, u, node| {
-        if h >= h_min.0.into() {
-            nodes[slot(h, u)] = *node;
+    let mut pending = [[0; N]; TOP_HEIGHT as usize + 1];
+    for leaf in 0..1 << TOP_HEIGHT {
+        let address = HtAddress { layer: 2, tree: 0, leaf };
+        let leaf_node = wots::public_key(sk_seed, public_seed, address);
+        let top = treehash_step(public_seed, &mut pending, TOP_HEIGHT, leaf, &leaf_node, |h, u| {
+            tweak::ht_node(2, 0, h, u)
+        });
+        for h in u32::from(h_min.0)..=top {
+            nodes[slot(h, leaf >> h)] = pending[h as usize];
         }
-    });
+    }
 }
 
 /// `Sign_internal`: signs the concatenation of `message` with the given randomizer `opt_rand`.

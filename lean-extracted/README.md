@@ -6,8 +6,8 @@ make, and proofs that the translated functions agree with the executable specifi
 `../lean`.
 
 Status: the translation compiles. Three proof files cover `digest::parse`, the functions of
-`src/tweak.rs` and `merkle::is_sibling`. Three Rust functions of the signer and the module `hash` are opaque.
-The verifier `hazmat.verify` is translated in full.
+`src/tweak.rs` and `merkle::is_sibling`. The module `hash` is opaque.
+`hazmat.keygen`, `hazmat.sign` and `hazmat.verify` are translated in full.
 
 ## Versions
 
@@ -58,7 +58,7 @@ The extraction uses these settings:
 | `BlincsRef/TypesExternal_Template.lean` | generated | Declarations of the external types |
 | `BlincsRef/FunsExternal_Template.lean` | generated | Declarations of the external functions |
 | `BlincsRef/TypesExternal.lean` | hand-written | Models of the external types |
-| `BlincsRef/FunsExternal.lean` | hand-written | Models of the external functions, the hash seam, the axioms |
+| `BlincsRef/FunsExternal.lean` | hand-written | Models of the external functions, the hash seam |
 | `BlincsRef/Proofs/Parse.lean` | hand-written | `digest::parse` against `Blincs.parse` |
 | `BlincsRef/Proofs/Tweak.lean` | hand-written | `src/tweak.rs` against `lean/Blincs/Tweak.lean` |
 | `BlincsRef/Proofs/Merkle.lean` | hand-written | `merkle::is_sibling` |
@@ -91,17 +91,9 @@ the specification.
 
 ### Axioms
 
-`FunsExternal.lean` has three axioms. Each one is a Rust function that is opaque in the extraction.
-Aeneas at the pinned commit gives Lean code for these functions that does not type-check. The
-functions give closures that capture mutable borrows to `treehash`.
-
-| Axiom | Rust function | Used by |
-|---|---|---|
-| `fors.sign` | `fors::sign` | `hazmat.sign` |
-| `hazmat.build_layer2` | `hazmat::build_layer2` | `hazmat.keygen` |
-| `hypertree.sign_subtree` | `hypertree::sign_subtree` | `hazmat.sign` |
-
-All other functions of the crate that the roots reach are translated.
+The package has zero axioms of its own. The three functions `hazmat.keygen`, `hazmat.sign` and
+`hazmat.verify` depend on the axioms `propext`, `Classical.choice` and `Quot.sound` only.
+All functions of the crate that the roots reach are translated.
 
 ## Theorems
 
