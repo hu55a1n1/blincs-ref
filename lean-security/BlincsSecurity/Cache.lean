@@ -277,9 +277,6 @@ theorem signLayer2_cache_eq (hp : WF p) (sk P : Seed) (cur : Node) {leaf2 : Nat}
   have ht : leaf2 >>> hmin < 2 ^ (14 - hmin) := by
     rw [Nat.shiftRight_eq_div_pow, Nat.div_lt_iff_lt_mul hpp, ← hpw]; exact hf
   have cn := cache_node hok hmin hm
-  have hnode : ∀ h u a b, h < 16 → u < 2 ^ 13 →
-      Blincs.htNode p (ba P) 2 0 h u (ba a ++ ba b) = ba ((model p).htNode P 2 0 h u a b) :=
-    fun h u a b h1 h2 => htNode_eq hp P (by omega) (by omega) h1 (by omega) a b
   have hupper : (List.range' hmin (14 - hmin)).map (fun j =>
         Blincs.Cache.node ⟨hmin, Blincs.cacheBytes levels hmin⟩ j ((leaf2 >>> j) ^^^ 1)) =
       (merkleAuthFrom ((model p).htNode P 2 0) (wpkOf p sk P ⟨2, by decide⟩ 0) hmin (14 - hmin)
@@ -292,14 +289,6 @@ theorem signLayer2_cache_eq (hp : WF p) (sk P : Seed) (cur : Node) {leaf2 : Nat}
     intro j _
     show Blincs.Cache.node _ (hmin + j) ((leaf2 >>> (hmin + j)) ^^^ 1) = _
     rw [Nat.shiftRight_add]
-  have hc3 : Blincs.rootFromPath (Blincs.htNode p (ba P) 2 0) (ba (bd2 p sk P hmin (leaf2 >>> hmin)))
-      (leaf2 >>> hmin) ((merkleAuthFrom ((model p).htNode P 2 0) (wpkOf p sk P ⟨2, by decide⟩ 0)
-        hmin (14 - hmin) (leaf2 >>> hmin)).map ba) (hmin + 1) = ba (bd2 p sk P 14 0) := by
-    have hpl : 2 ^ (14 - hmin) ≤ 2 ^ 14 := Nat.pow_le_pow_right (by omega) (by omega)
-    rw [rootFromPath_eq _ _ (2 ^ 13) hnode _ _ _ hmin (by omega)
-      (by rw [merkleAuthFrom_length]; omega)]
-    congr 1
-    rw [merkleEval_merkleAuthFrom, show hmin + (14 - hmin) = 14 by omega, Nat.div_eq_of_lt ht]
   have hsplit : merkleAuth ((model p).htNode P 2 0) (wpkOf p sk P ⟨2, by decide⟩ 0) 14 leaf2 =
       merkleAuthFrom ((model p).htNode P 2 0) (wpkOf p sk P ⟨2, by decide⟩ 0) 0 hmin leaf2 ++
       merkleAuthFrom ((model p).htNode P 2 0) (wpkOf p sk P ⟨2, by decide⟩ 0) hmin (14 - hmin)
@@ -313,10 +302,7 @@ theorem signLayer2_cache_eq (hp : WF p) (sk P : Seed) (cur : Node) {leaf2 : Nat}
   rw [hupper]
   by_cases h0 : hmin = 0
   · subst h0
-    simp only [↓reduceIte, Nat.shiftRight_zero] at hc3 ⊢
-    have hx : leaf2 < 2 ^ (14 - 0) := by rw [Nat.sub_zero]; exact hf
-    have hcn := cn 0 leaf2 (Nat.le_refl _) (by omega) hx
-    simp only [hcn, hc3, decide_true, ↓reduceIte]
+    simp only [↓reduceIte, Nat.shiftRight_zero]
     rw [wotsSign_eq hp sk P ⟨2, by decide⟩ (by omega) hf cur]
     rfl
   · have hdiv : leaf2 >>> hmin = leaf2 / 2 ^ hmin := Nat.shiftRight_eq_div_pow _ _
@@ -356,7 +342,7 @@ theorem signLayer2_cache_eq (hp : WF p) (sk P : Seed) (cur : Node) {leaf2 : Nat}
     rw [subBuild _ _ _ _ hmin (Nat.le_refl _)] at hsub
     simp only [Nat.sub_self, Nat.pow_zero, Nat.mul_one, Nat.add_zero] at hsub
     have hcn := cn hmin _ (Nat.le_refl _) hm ht
-    simp only [hsub, hcn, hc3, decide_true, and_self, ↓reduceIte]
+    simp only [hsub, hcn, ↓reduceIte]
     rw [authPath_eq _ _ _ hmin hsp _ (by rw [hbase_eq]; exact hb2)]
     unfold merkleAuth
     rw [subAuth _ _ _ _ hmin 0 _ (by omega), Nat.sub_zero, hbase_eq, Nat.add_sub_cancel' hb1,

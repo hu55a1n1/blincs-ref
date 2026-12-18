@@ -43,7 +43,7 @@ The runner prints one `PASS` or `FAIL` line for each check. The exit code is 1 w
 | `Blincs/Fors.lean` | 3.1, Algorithms 3 and 4 | FORS secrets, trees, sign and verify |
 | `Blincs/WotsMT.lean` | 3.3, Algorithm 1 | `Comb`, `UnrankComb`, `WOTS_MT_Unrank` |
 | `Blincs/Wots.lean` | 3.3 | Chains, `WOTS_PK`, `WOTS_Sign`, `WOTS_SignCapture`, `WOTS_VerifyPK` |
-| `Blincs/Hypertree.lean` | 3.4, 4.2, Table 5 | Layers `[8, 8, 14]`, layer-2 cache, rules C2 and C3 |
+| `Blincs/Hypertree.lean` | 3.4, 4.2, Table 5 | Layers `[8, 8, 14]`, layer-2 cache, rule C2 |
 | `Blincs/Scheme.lean` | 4.1, 4.3, Algorithms 2 to 4 | `keyGenInternal`, `signInternal`, `verifyCore`, `verify` |
 | `Blincs/Blake3Instance.lean` | 1, Table 3 | `b3Xof32`, `b3Keyed`, `blake3Prims` |
 | `Blake3.lean` | BLAKE3 | The BLAKE3 definition (see below) |

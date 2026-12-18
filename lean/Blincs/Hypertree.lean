@@ -65,7 +65,8 @@ def cacheBytes (levels : Array (Array ByteArray)) (hmin : Nat) : ByteArray :=
   concat ((List.range' hmin (15 - hmin)).reverse.map fun h => concat levels[h]!.toList)
 
 /-- Algorithm 3 step 7: the bytes `σ^(2) ∥ auth^(2)_{1..14}` for the digest `cur` at `leaf2`.
-`root` is `PK[32:48)`. The result is `none` when a check fails (C2, C3 or the root check). -/
+`root` is `PK[32:48)`. The result is `none` when a check fails (C2 or the root check).
+The pre-release `VerifyCore` of `signInternal` (step 8) satisfies rule C3 (Table 5). -/
 def signLayer2 (skSeed P root cur : ByteArray) (leaf2 : Nat) : Option Cache → Option ByteArray
   | none =>
     -- Uncached: rebuild layer 2 and compare `node (14, 0)` with the root.
@@ -76,10 +77,8 @@ def signLayer2 (skSeed P root cur : ByteArray) (leaf2 : Nat) : Option Cache → 
     let hmin := c.hmin
     let top := leaf2 >>> hmin
     let upper := (List.range' hmin (14 - hmin)).map fun j => c.node j ((leaf2 >>> j) ^^^ 1)
-    -- C3: the upper path goes from node `(hmin, top)` to the root.
-    let c3 (y : ByteArray) : Bool := rootFromPath (htNode p P 2 0) y top upper (hmin + 1) = root
     if hmin = 0 then
-      if c3 (c.node 0 leaf2) then some (wotsSign p skSeed P cur 2 0 leaf2 ++ concat upper) else none
+      some (wotsSign p skSeed P cur 2 0 leaf2 ++ concat upper)
     else
       -- Rebuild heights `0 .. hmin` of the `2^hmin`-leaf subtree that contains `leaf2`.
       let base := top <<< hmin
@@ -87,7 +86,7 @@ def signLayer2 (skSeed P root cur : ByteArray) (leaf2 : Nat) : Option Cache → 
       let levels := merkleLevels (fun h u => htNode p P 2 0 h ((base >>> h) + u)) leaves hmin
       let sub := levels[hmin]![0]!
       -- C2: the rebuilt node `(hmin, top)` equals the cached node.
-      if sub = c.node hmin top ∧ c3 sub then
+      if sub = c.node hmin top then
         some (sigma ++ concat (authPath levels (leaf2 - base) hmin ++ upper))
       else none
 
