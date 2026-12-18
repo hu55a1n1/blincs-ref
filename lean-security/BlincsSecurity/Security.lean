@@ -1,0 +1,76 @@
+import BlincsSecurity.Verify
+import BlincsSecurity.KeyGen
+
+/-! # The Level 1 security bound, stated for Level 2 `keyGenInternal` and `verify`
+
+`forgery p A x` is the winning event of the byte game. The public keys come from Level 2
+`Blincs.keyGenInternal`. The acceptance test is Level 2 `Blincs.verify`. The signing oracle is
+the Level 1 signer of `model p`. -/
+
+namespace BlincsSecurity
+open SlincsV2EndToEnd SlincsV2Prob SlincsV2Prob.Sample SlincsV2Prob.Capped
+
+variable {p : Blincs.Prims} {U n per : Nat}
+
+/-- The public key bytes that Level 2 `keyGenInternal` gives for the seed `sk ∥ P`. -/
+def pkOf (p : Blincs.Prims) (sk P : Seed) : List UInt8 :=
+  match Blincs.keyGenInternal p (ba sk ++ ba P) with
+  | some out => out.1.data.toList
+  | none => []
+
+theorem pkOf_eq (hp : WF p) (sk P : Seed) :
+    pkOf p sk P = concreteEncVK (P, keyGenTopG0 (model p) P ((model p).prfWots sk)) := by
+  have h := keyGenInternal_pk hp sk P 0
+  unfold pkOf
+  cases hk : Blincs.keyGenInternal p (ba sk ++ ba P) with
+  | none => rw [hk] at h; cases h
+  | some out =>
+    rw [hk] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    simp only [h]; rfl
+
+/-- The adversary `A` gives a pair `(M, sig)` that Level 2 `verify` accepts for the public key of
+one user, and that user did not get `sig` as the answer to a signing query on `M`. -/
+def forgery (p : Blincs.Prims) (A : ByteAdv U Msg)
+    (x : (Fin U → Seed) × (Fin U → Seed) × (Nat → Seed)) : Prop :=
+  let Pi := model p
+  let vkB : Fin U → List UInt8 := fun u => pkOf p (x.1 u) (x.2.1 u)
+  let signB : Nat → (Fin U × Msg) → List UInt8 := fun s qm =>
+    let r := Pi.prfMsg (Pi.prfSkPrf (x.1 qm.1) (x.2.1 qm.1)) (x.2.2 s) qm.2
+    concreteEncSig (signLazyG0 Pi (x.2.1 qm.1) (Pi.prfFors (x.1 qm.1)) (Pi.prfWots (x.1 qm.1)) r qm.2)
+  let exB := runOracle (logOracle signB) (0, []) (A vkB)
+  Blincs.verify p (ofList (vkB exB.2.1)) (ofList exB.2.2.1.val) (ofList exB.2.2.2) = true ∧
+  ∀ q ∈ userHistory exB.1.2 exB.2.1, ¬(q.1 = exB.2.2.1 ∧ q.2 = exB.2.2.2)
+
+theorem size_ofList_msg (m : Msg) : (ofList m.val).size < 2 ^ 64 := by
+  rw [← length_data]; exact m.property
+
+theorem forgery_iff (hp : WF p) (A : ByteAdv U Msg)
+    (x : (Fin U → Seed) × (Fin U → Seed) × (Nat → Seed)) :
+    forgery p A x ↔ winExpG0Bytes (model p) A x := by
+  obtain ⟨sk, P, opt⟩ := x
+  unfold forgery
+  simp only [pkOf_eq hp]
+  exact and_congr (verify_iff hp _ _ _ (size_ofList_msg _)) Iff.rfl
+
+/-- The forgery event on a trial of the capped game. -/
+def forgeryEvent (p : Blincs.Prims) : Event U Msg n per :=
+  fun z => forgery p z.1.play (z.2.1.skSeed, z.2.1.P, z.2.1.opt)
+
+/-- The Level 1 capped MU-SUF-CMA bound, for the event that Level 2 `verify` accepts a new
+`(M, sig)` pair under a public key from Level 2 `keyGenInternal`. -/
+theorem verify_capped_mu_suf_cma (hp : WF p) (cap : Cap)
+    (c : FinDist (Player U Msg n per)) (hu : U ≤ 10 ^ 15) (hc : 0 < totalW c) :
+    let d := runs alphabet c
+    let Pi := model p
+    let T := totalW d; let G := mass d (good cap); let B := denominator cap
+    0 < G ∧ mass d (forgeryEvent p) * G * B ≤
+      numerator U cap * T * G + prfs Pi d * G * B + post Pi d cap * T * B := by
+  have h := slincs128_packed_capped_mu_suf_cma cap (liftH p) (liftD p) c hu hc
+  have e : mass (runs alphabet c) (forgeryEvent p) = mass (runs alphabet c) (byteWin (model p)) :=
+    mass_congr _ _ _ (fun z => forgery_iff hp _ _)
+  intro d Pi T G B
+  rw [show mass d (forgeryEvent p) = mass d (byteWin (model p)) from e]
+  exact h
+
+end BlincsSecurity
