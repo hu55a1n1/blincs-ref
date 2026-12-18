@@ -23,7 +23,3 @@ roots = ["S1_Formal", "SlincsV2Fors", "SlincsV2Reduction", "SlincsV2EndToEnd", "
 
 [[lean_lib]]
 name = "BlincsSecurity"
-
-# Statements that are not yet proved. The default target does not include this library.
-[[lean_lib]]
-name = "BlincsSecurityTodo"

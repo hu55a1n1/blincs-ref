@@ -1,6 +1,7 @@
 import BlincsSecurity.Verify
 import BlincsSecurity.KeyGen
 import BlincsSecurity.Sign
+import BlincsSecurity.Cache
 import BlincsSecurity.Blake3WF
 
 /-! # The Level 1 security bound, stated for the Level 2 scheme
@@ -146,5 +147,77 @@ theorem blincs_capped_mu_suf_cma (cap : Cap) (c : FinDist (Player U Msg n per))
     0 < G ∧ mass d (forgeryEvent2 Blincs.blake3Prims) * G * B ≤
       numerator U cap * T * G + prfs Pi d * G * B + post Pi d cap * T * B :=
   level2_capped_mu_suf_cma blake3Prims_wf cap c hu hc
+
+/-! ## The signing oracle with a layer-2 cache -/
+
+/-- The signature bytes that Level 2 `signInternal` gives with the public key and the cache of
+`keyGenInternal` for `hmin`. -/
+def sigOfCache (p : Blincs.Prims) (hmin : Nat) (sk P opt : Seed) (m : Msg) : List UInt8 :=
+  match Blincs.keyGenInternal p (ba sk ++ ba P) hmin with
+  | some out =>
+    match Blincs.signInternal p (ba sk ++ ba P) out.1 (ba opt) (ofList m.val) (some out.2) with
+    | some sig => sig.data.toList
+    | none => []
+  | none => []
+
+theorem sigOfCache_eq (hp : WF p) (hmin : Nat) (h : hmin ≤ 14) (sk P opt : Seed) (m : Msg) :
+    sigOfCache p hmin sk P opt m = sigOf p sk P opt m := by
+  have hpk := keyGenInternal_pk hp sk P hmin
+  unfold sigOfCache sigOf
+  cases hk : Blincs.keyGenInternal p (ba sk ++ ba P) hmin with
+  | none => rw [hk] at hpk; cases hpk
+  | some out =>
+    obtain ⟨pk, cache⟩ := out
+    rw [hk] at hpk
+    simp only [Option.map_some, Option.some.injEq] at hpk
+    simp only []
+    rw [signInternal_cache hp sk P opt m hmin h pk cache hk, hpk, ← pkOf_eq hp]
+
+/-- The winning event of the byte game, with Level 2 `keyGenInternal`, `signInternal` and
+`verify`. The signer of user `u` uses the cache of `keyGenInternal` for `hmin u`. -/
+def forgeryCache (p : Blincs.Prims) (hmin : Fin U → Nat) (A : ByteAdv U Msg)
+    (x : (Fin U → Seed) × (Fin U → Seed) × (Nat → Seed)) : Prop :=
+  let vkB : Fin U → List UInt8 := fun u => pkOf p (x.1 u) (x.2.1 u)
+  let signB : Nat → (Fin U × Msg) → List UInt8 := fun s qm =>
+    sigOfCache p (hmin qm.1) (x.1 qm.1) (x.2.1 qm.1) (x.2.2 s) qm.2
+  let exB := runOracle (logOracle signB) (0, []) (A vkB)
+  Blincs.verify p (ofList (vkB exB.2.1)) (ofList exB.2.2.1.val) (ofList exB.2.2.2) = true ∧
+  ∀ q ∈ userHistory exB.1.2 exB.2.1, ¬(q.1 = exB.2.2.1 ∧ q.2 = exB.2.2.2)
+
+theorem forgeryCache_iff (hp : WF p) (hmin : Fin U → Nat) (h : ∀ u, hmin u ≤ 14)
+    (A : ByteAdv U Msg) (x : (Fin U → Seed) × (Fin U → Seed) × (Nat → Seed)) :
+    forgeryCache p hmin A x ↔ forgery2 p A x := by
+  unfold forgeryCache forgery2
+  simp only [sigOfCache_eq hp _ (h _)]
+
+/-- The Level 2 forgery event with cached signers, on a trial of the capped game. -/
+def forgeryEventCache (p : Blincs.Prims) (hmin : Fin U → Nat) : Event U Msg n per :=
+  fun z => forgeryCache p hmin z.1.play (z.2.1.skSeed, z.2.1.P, z.2.1.opt)
+
+/-- The Level 1 capped MU-SUF-CMA bound for the Level 2 scheme with cached signers. -/
+theorem level2_cache_capped_mu_suf_cma (hp : WF p) (hmin : Fin U → Nat) (h : ∀ u, hmin u ≤ 14)
+    (cap : Cap) (c : FinDist (Player U Msg n per)) (hu : U ≤ 10 ^ 15) (hc : 0 < totalW c) :
+    let d := runs alphabet c
+    let Pi := model p
+    let T := totalW d; let G := mass d (good cap); let B := denominator cap
+    0 < G ∧ mass d (forgeryEventCache p hmin) * G * B ≤
+      numerator U cap * T * G + prfs Pi d * G * B + post Pi d cap * T * B := by
+  have h1 := level2_capped_mu_suf_cma hp cap c hu hc
+  have e : mass (runs alphabet c) (forgeryEventCache p hmin) =
+      mass (runs alphabet c) (forgeryEvent2 p) :=
+    mass_congr _ _ _ (fun z => forgeryCache_iff hp hmin h _ _)
+  intro d Pi T G B
+  rw [show mass d (forgeryEventCache p hmin) = mass d (forgeryEvent2 p) from e]
+  exact h1
+
+/-- The bound for the BLAKE3 primitives of BLINCS, with cached signers. -/
+theorem blincs_cache_capped_mu_suf_cma (hmin : Fin U → Nat) (h : ∀ u, hmin u ≤ 14)
+    (cap : Cap) (c : FinDist (Player U Msg n per)) (hu : U ≤ 10 ^ 15) (hc : 0 < totalW c) :
+    let d := runs alphabet c
+    let Pi := model Blincs.blake3Prims
+    let T := totalW d; let G := mass d (good cap); let B := denominator cap
+    0 < G ∧ mass d (forgeryEventCache Blincs.blake3Prims hmin) * G * B ≤
+      numerator U cap * T * G + prfs Pi d * G * B + post Pi d cap * T * B :=
+  level2_cache_capped_mu_suf_cma blake3Prims_wf hmin h cap c hu hc
 
 end BlincsSecurity

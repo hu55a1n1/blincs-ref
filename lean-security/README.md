@@ -18,8 +18,7 @@ hash-free: they hold for each primitive pair `p : Blincs.Prims` whose outputs ha
 Install `elan`. The file `lean-toolchain` selects Lean v4.36.0. The first build fetches the
 Level 1 sources.
 
-    lake build                      # the proved theorems, zero `sorry`
-    lake build BlincsSecurityTodo   # the statement that is not yet proved (type-check only)
+    lake build    # all theorems, zero `sorry`
 
 `lake build` prints the axioms of the main theorems. Each one uses only `propext`,
 `Classical.choice` and `Quot.sound`.
@@ -50,9 +49,9 @@ fetched sources, with no change to them.
 | `BlincsSecurity/Verify.lean` | `parse_eq`, `forsVerify_eq`, `wotsVerifyPk_eq`, `htVerifyLayer_eq`, `verifyCore_eq`, `verify_iff` |
 | `BlincsSecurity/KeyGen.lean` | `merkleLevels_spec`, `wotsPk_eq`, `layer2Root_eq`, `keyGenInternal_pk` |
 | `BlincsSecurity/Sign.lean` | `authPath_eq`, `dualSecrets_eq`, `forsSign_eq`, `wotsSignCapture_eq`, `htSignLayer_eq`, `signLower_eq`, `signLayer2_none_eq`, `layout`, `honest_verify`, `signInternal_of`, `signInternal_core` |
+| `BlincsSecurity/Cache.lean` | `authFrom_gen`, `merkleAuthFrom_append`, `subBuild`, `subAuth`, `toList_cacheBytes`, `cache_node`, `cache_ofBytes`, `signLayer2_cache_eq`, `signInternal_of_cache`, `signInternal_core_cache`, `layer2_ok`, `signInternal_cache` |
 | `BlincsSecurity/Blake3WF.lean` | `blake3Prims_wf` |
-| `BlincsSecurity/Security.lean` | `forgery`, `forgery2`, `signInternal_eq`, `verify_capped_mu_suf_cma`, `level2_capped_mu_suf_cma`, `blincs_capped_mu_suf_cma` |
-| `BlincsSecurityTodo.lean` | The statement that is not yet proved |
+| `BlincsSecurity/Security.lean` | `forgery`, `forgery2`, `forgeryCache`, `signInternal_eq`, `verify_capped_mu_suf_cma`, `level2_capped_mu_suf_cma`, `blincs_capped_mu_suf_cma`, `level2_cache_capped_mu_suf_cma`, `blincs_cache_capped_mu_suf_cma` |
 
 ## Main theorems (proved)
 
@@ -69,6 +68,11 @@ fetched sources, with no change to them.
 - `blincs_capped_mu_suf_cma`: the same bound for `Blincs.blake3Prims`, with no assumption on the
   primitives. The terms `prfs` and `post` on its right side are the Level 1 reduction terms.
 
-## Not yet proved
+- `signInternal_cache`: for `WF p` and `hmin ≤ 14`, `Blincs.signInternal` with the public key and
+  the cache of `Blincs.keyGenInternal p (ba sk ++ ba P) hmin` gives the same result as
+  `Blincs.signInternal` with no cache.
+- `level2_cache_capped_mu_suf_cma` and `blincs_cache_capped_mu_suf_cma`: the same bounds for the
+  event `forgeryEventCache p hmin`. In this event the signer of each user `u` uses the cache of
+  `keyGenInternal` for `hmin u ≤ 14`.
 
-- `signInternal_cache`: a cache from `keyGenInternal` gives the same signature as no cache.
+Each statement of this package has a proof. The package contains zero `sorry`.
