@@ -23,8 +23,9 @@ Install `elan`. The file `lean-toolchain` selects Lean v4.36.0.
 
        lake build    # all theorems, zero `sorry`
 
-`lake build` prints the axioms of the main theorems. Each one uses only `propext`,
-`Classical.choice` and `Quot.sound`.
+`lake build` checks the axioms of the main theorems. `BlincsChain/Axioms.lean` runs
+`#print axioms` in `#guard_msgs` with the expected list for each one. The build fails when a list
+is different. Each theorem uses only `propext`, `Classical.choice` and `Quot.sound`.
 
 The file `lake-manifest.json` pins the revisions of Aeneas and Mathlib that `../lean-extracted`
 uses. A first build fetches them into `.lake/packages` (several GB). To use the copies that
@@ -44,7 +45,9 @@ products.
 |---|---|
 | `BlincsChain/Rust.lean` | `rustVerify`, `rustSign`, `rustKeygen`, `rustPk`, and the theorems `rustVerify_eq`, `rustSign_eq`, `rustKeygen_eq` |
 | `BlincsChain/Security.lean` | Byte conversions, `rustPkOf`, `rustSigOf`, `rustVerifyBytes`, `rustForgery`, `rustForgery_iff`, `rustForgeryEvent`, and the headline theorems |
-| `BlincsChain.lean` | The `#print axioms` commands |
+| `BlincsChain/HashModel.lean` | `primsModel`, `hashRefinesFor_primsModel`, `hashRefinesFor_blake3_exists` |
+| `BlincsChain/Axioms.lean` | The check of the axiom lists of the main theorems |
+| `BlincsChain.lean` | The imports of the package |
 
 ## The Rust-side functions
 
@@ -60,8 +63,9 @@ package defines one total function for each.
 
 For `HashRefines p`:
 
-- `rustVerify_eq`: `rustVerify` is equal to `Blincs.verify p` on the same key, the concatenation
-  of the message parts and the same signature.
+- `rustVerify_eq`: for a message shorter than `2^64` bytes, `rustVerify` is equal to
+  `Blincs.verify p` on the same key, the concatenation of the message parts and the same
+  signature.
 - `rustSign_eq`: for a valid layer-2 slice and a message shorter than `2^64` bytes, `rustSign`
   is equal to `Blincs.signInternal p` with the public key `rustPk seed layer2` and the cache
   bytes of the slice.
@@ -110,12 +114,27 @@ side of the bound is the same expression.
 
 | Hypothesis | Meaning |
 |---|---|
-| `hr : HashRefines Blincs.blake3Prims` | The four functions of the Rust module `hash` compute the BLAKE3 primitives of the specification. For `prf`, `thf32` and `thf16` it covers inputs of at most 64 bytes and tweaks below `2^58`. This is an assumption. It enters each theorem as an explicit hypothesis only. |
+| `hr : HashRefines Blincs.blake3Prims` | The four functions of the Rust module `hash` compute the BLAKE3 primitives of the specification. For `prf`, `thf32` and `thf16` it covers inputs of at most 64 bytes and tweaks below `2^58`. For `msg` it covers message parts with a total length below `2^64` bytes. This is an assumption. It enters each theorem as an explicit hypothesis only. |
 | `hsz : 2 ^ 64 - 1 ≤ Usize.max` | A Rust slice can hold `2^64 - 1` elements: `usize` has 64 bits. The message type of the game holds each byte list shorter than `2^64` bytes, and the game gives a message to Rust as one slice. |
 | `h : ∀ u, hmin u ≤ 14` | Each height is in the range of the Rust type `HMin`. The Level 2 theorem has the same hypothesis. |
 | `hu`, `hc` | The hypotheses of the Level 2 theorem: at most `10^15` users, and a coin distribution with a positive weight. |
 
-The Level 1 message type `Msg` already carries the message length limit `< 2^64`.
+The Level 1 message type `Msg` already carries the message length limit `< 2^64`. Thus each
+message of the game is in the range of `HashRefines`, `rustSign_eq` and `rustVerify_eq`.
+
+### The hypothesis `HashRefines` has a model
+
+`HashRefines p` is `HashRefinesFor hash.model p`. The constant `hash.model` is opaque: Lean knows
+its type `hash.Model` only.
+
+    theorem hashRefinesFor_blake3_exists :
+        ∃ m : hash.Model, HashRefinesFor m Blincs.blake3Prims
+
+The proof builds the model `primsModel Blincs.blake3Prims blake3Prims_wf`. Each of its four
+functions returns `Ok` of the array that holds the bytes of `H` or `D`. The theorem shows that the
+property is satisfiable: the hypothesis `hr` is consistent with the type of `hash.model`. The
+theorem makes no statement about `hash.model`. The property of the real Rust module `hash` stays
+the hypothesis `hr`.
 
 ## Limits of the statement
 
@@ -129,6 +148,6 @@ The Level 1 message type `Msg` already carries the message length limit `< 2^64`
   the key types equal to the `hazmat` functions. The game of this package uses the `hazmat`
   functions directly.
 - The signing oracle gives each message as one message part. `rustVerify_eq` and `rustSign_eq`
-  hold for each list of parts.
+  hold for each list of parts with a total length below `2^64` bytes.
 - The limits in `../docs/formal-verification.md` apply: the Lean models of external crates, the
   trusted tools, side channels and the compiled binary.

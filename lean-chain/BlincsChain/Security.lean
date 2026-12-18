@@ -122,7 +122,8 @@ theorem rustVerifyBytes_eq (hr : HashRefines p) (hsz : 2 ^ 64 - 1 ≤ Usize.max)
     rustVerifyBytes hsz pk m sig = Blincs.verify p (ofList pk) (ofList m.val) (ofList sig) := by
   unfold rustVerifyBytes
   split
-  · rw [rustVerify_eq hr, bytesOf_arr, bytesOf_arr, concat_msgParts]
+  · rw [rustVerify_eq hr _ _ _ (by rw [concat_msgParts]; exact size_ofList_msg m), bytesOf_arr,
+      bytesOf_arr, concat_msgParts]
   · rename_i h
     have e : ∀ l : List UInt8, (ofList l).size = l.length := fun l => (length_data _).symm
     unfold Blincs.verify

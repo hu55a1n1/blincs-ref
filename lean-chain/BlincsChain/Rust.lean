@@ -77,13 +77,16 @@ def rustPk (seed : Array U8 64#usize) (layer2 : hazmat.Layer2) : ByteArray :=
 /-! ## Each total function is equal to the Level 2 function -/
 
 /-- `rustVerify` is Level 2 `verify` on the same key, the concatenation of the message parts and
-the same signature. -/
+the same signature.
+
+- `hM`: the message is shorter than `2^64` bytes. -/
 theorem rustVerify_eq (hr : HashRefines p) (key : Array U8 48#usize)
-    (message : Slice (Slice U8)) (signature : Array U8 6656#usize) :
+    (message : Slice (Slice U8)) (signature : Array U8 6656#usize)
+    (hM : (Blincs.concat (message.val.map bytesOfSlice)).size < 2 ^ 64) :
     rustVerify key message signature =
       Blincs.verify p (bytesOf key) (Blincs.concat (message.val.map bytesOfSlice))
         (bytesOf signature) := by
-  obtain ⟨r, hm, hpost⟩ := ok_of_spec (hazmat.verify.spec hr key message signature)
+  obtain ⟨r, hm, hpost⟩ := ok_of_spec (hazmat.verify.spec hr key message signature hM)
   unfold rustVerify
   rw [hm]
   cases r with

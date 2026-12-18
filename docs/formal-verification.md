@@ -13,21 +13,24 @@ to the Rust source of this crate.
 | 4 | The reduction bound of link 1 holds for Level 2, for a signer with or without a layer-2 cache, for the BLAKE3 primitives | Proved | `lean-security/`, `blincs_cache_capped_mu_suf_cma` |
 | 5 | `hazmat::verify`, `hazmat::sign` and `hazmat::keygen` of this crate are equal to Level 2 | Proved, with the hypothesis `HashRefines` | `lean-extracted/` |
 | 5a | `VerifyingKey`, `Signature`, `SigningKey`, `Layer2Cache` and `Layer2::new` are wrappers of the functions of link 5 | Proved | `lean-extracted/`, `Proofs/Api*.lean` |
-| 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`). For the three short functions: for inputs of at most 64 bytes and tweaks below `2^58` | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides | `src/hash.rs` |
+| 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`). For the three short functions: for inputs of at most 64 bytes and tweaks below `2^58`. For the message hash: for messages below `2^64` bytes | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides. A model with the property exists (`hashRefinesFor_blake3_exists`) | `src/hash.rs` |
 | 7 | The reduction bound of link 1 holds for the Rust functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` | Proved, with the hypothesis `HashRefines` | `lean-chain/`, `rust_cache_capped_mu_suf_cma` |
 | 8 | Tweak packing and selector parsing | Also proved for the Rust code with Kani | `src/proofs.rs` |
 
 Each Lean package builds with zero `sorry`. Each theorem of links 3, 4, 5, 5a and 7
-depends on the axioms `propext`, `Classical.choice` and `Quot.sound` only.
+depends on the axioms `propext`, `Classical.choice` and `Quot.sound` only. The build checks this:
+the file `Axioms.lean` of each package compares the axiom list of each headline theorem with the
+expected list, and `lake build` fails when a list is different.
 
 ## The three top theorems of link 5
 
 `p` is the pair of hash primitives of Level 2. `HashRefines p` says that the
 four functions of the Rust module `hash` compute `p`. For the three short
-functions it covers inputs of at most 64 bytes and tweaks below `2^58`.
+functions it covers inputs of at most 64 bytes and tweaks below `2^58`. For the
+message hash it covers messages below `2^64` bytes.
 
-- `hazmat.verify.spec`: for each key, message and signature, `hazmat::verify`
-  returns `Ok(())` exactly when `Blincs.verify` accepts.
+- `hazmat.verify.spec`: for each key, message below `2^64` bytes and signature,
+  `hazmat::verify` returns `Ok(())` exactly when `Blincs.verify` accepts.
 - `hazmat.sign.spec`: for each seed, valid layer-2 slice, message below `2^64`
   bytes and `opt_rand`, `hazmat::sign` returns `Ok(sig)` exactly when
   `Blincs.signInternal` gives `sig`, and an error exactly when it gives no signature.
@@ -101,12 +104,20 @@ cache relies on this check, as Table 5 of the specification permits.
 - **Hash seam.** `HashRefines` is an assumption about the `blake3` crate and
   `src/hash.rs`. For `prf`, `thf32` and `thf16` it covers inputs of at most 64 bytes
   and tweaks below `2^58`. Each tweak of the crate is below `2^58`, and the tweak
-  theorems prove this. A proof of `HashRefines` is future work.
+  theorems prove this. For `msg` it covers messages below `2^64` bytes, the input
+  range of the `blake3` crate. The theorem `hashRefinesFor_blake3_exists` in
+  `lean-chain/` proves that a model of the module `hash` with this property
+  exists for the BLAKE3 primitives. Thus the hypothesis is consistent. The
+  property of the real module stays an assumption. A proof of `HashRefines` is future work.
 - **Game.** In the theorem of link 7, the game samples the seeds and `opt_rand`
   uniformly, as the security proof does. The Rust code enters through the
   three `hazmat` functions. The theorem also takes the hypothesis that `usize` has 64 bits.
 - **Key types.** The types `SigningKey`, `VerifyingKey`, `Signature` and
-  `Layer2Cache` are proved equal to the `hazmat` functions (link 5a). The
+  `Layer2Cache` are proved equal to the `hazmat` functions (link 5a). Each
+  constructor of `SigningKey` gives a key with `KeyOk`: the seed, the verifying
+  key and the cache agree. For such a key, `sign_parts.verify_ok` proves that
+  `Blincs.verify` accepts each signature that `sign_parts` returns, for the
+  verifying key of the key. The
   theorem of link 7 enters through the `hazmat` functions. The theorems about
   a random number generator take the bytes of the generator as given. The
   methods of the feature `getrandom` are outside the translation.

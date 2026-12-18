@@ -30,3 +30,5 @@ import BlincsRef.Proofs.ApiSignature
 import BlincsRef.Proofs.ApiSigningKey
 import BlincsRef.Proofs.ApiCache
 import BlincsRef.Proofs.ApiRng
+import BlincsRef.Proofs.ApiKeyOk
+import BlincsRef.Axioms

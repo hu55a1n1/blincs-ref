@@ -209,9 +209,11 @@ theorem hazmat.verify_core.spec (hr : HashRefines p) (public_seed : Array U8 32#
 /-- `verify_parts` returns the result of `VerifyCore` of the specification on the digest
 `X = H_msg(P, R, M)`. `R` is `sig[0:32)` and `M` is the concatenation of the message parts.
 
-- `hr`: the Rust hash functions compute the primitives `p`. -/
+- `hr`: the Rust hash functions compute the primitives `p`.
+- `hM`: the message is shorter than `2^64` bytes. -/
 theorem hazmat.verify_parts.spec (hr : HashRefines p) (public_seed : Array U8 32#usize)
-    (root : Array U8 16#usize) (message : Slice (Slice U8)) (signature : Array U8 6656#usize) :
+    (root : Array U8 16#usize) (message : Slice (Slice U8)) (signature : Array U8 6656#usize)
+    (hM : (Blincs.concat (message.val.map bytesOfSlice)).size < 2 ^ 64) :
     hazmat.verify_parts public_seed root message signature
       ⦃ b => b = Blincs.verifyCore p (bytesOf public_seed ++ bytesOf root)
         (Blincs.hMsg p (bytesOf public_seed) ((bytesOf signature).extract 0 32)
@@ -225,17 +227,20 @@ theorem hazmat.verify_parts.spec (hr : HashRefines p) (public_seed : Array U8 32
     have hl : s1.val.length = 32 := by assumption
     rw [hback, hs2, bytesOf_eq, Array.from_slice_val _ _ (by simpa using hl), hs1, List.slice,
       bytesOf_eq, bytesOfList_extract, Array.val_to_slice]
-  step with digest.message_digest.spec hr as ⟨x, hx⟩
+  step with digest.message_digest.spec hr _ _ _ hM as ⟨x, hx⟩
   step with hazmat.verify_core.spec hr as ⟨b, hb⟩
   rw [hb, hx, hsalt]
 
-/-- `hazmat::verify` returns a value for each verifying key, each list of message parts and each
-signature of the fixed lengths. The value is `Ok(())` exactly when `Verify` of the specification
-accepts the same key, the concatenation of the message parts and the same signature.
+/-- `hazmat::verify` returns a value for each verifying key, each list of message parts below
+`2^64` bytes in total and each signature of the fixed lengths. The value is `Ok(())` exactly when
+`Verify` of the specification accepts the same key, the concatenation of the message parts and
+the same signature.
 
-- `hr`: the Rust hash functions compute the primitives `p`. This is the only hypothesis. -/
+- `hr`: the Rust hash functions compute the primitives `p`.
+- `hM`: the message is shorter than `2^64` bytes. -/
 theorem hazmat.verify.spec (hr : HashRefines p) (key : Array U8 48#usize)
-    (message : Slice (Slice U8)) (signature : Array U8 6656#usize) :
+    (message : Slice (Slice U8)) (signature : Array U8 6656#usize)
+    (hM : (Blincs.concat (message.val.map bytesOfSlice)).size < 2 ^ 64) :
     hazmat.verify key message signature
       ⦃ r => r = core.result.Result.Ok () ↔
         Blincs.verify p (bytesOf key) (Blincs.concat (message.val.map bytesOfSlice))
@@ -262,7 +267,7 @@ theorem hazmat.verify.spec (hr : HashRefines p) (key : Array U8 48#usize)
     rw [hP, hR, ← bytesOfList_append, List.take_append_drop, bytesOf_eq]
   have hPe : bytesOf (back s2) = (bytesOf key).extract 0 32 := by
     rw [← hkey, (key_parts _ _).1]
-  step with hazmat.verify_parts.spec hr as ⟨b, hb⟩
+  step with hazmat.verify_parts.spec hr _ _ _ _ hM as ⟨b, hb⟩
   rw [hkey, hPe] at hb
   have hv : Blincs.verify p (bytesOf key) (Blincs.concat (message.val.map bytesOfSlice))
       (bytesOf signature) = b := by

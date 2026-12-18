@@ -121,10 +121,11 @@ then the self-check of the specification.
 - The result is `Ok` with the bytes `signCand` in the other case.
 
 `hr`: the Rust hash functions compute the primitives `p`. `hv`: `layer2` is a valid slice for
-`hmin`. -/
+`hmin`. `hM`: the message is shorter than `2^64` bytes. -/
 theorem hazmat.sign.spec_cand (hr : HashRefines p) (seed : Array U8 64#usize)
     (layer2 : hazmat.Layer2) (message : Slice (Slice U8)) (opt_rand : Array U8 32#usize)
-    (hmin : Nat) (hv : Layer2Valid layer2 hmin) :
+    (hmin : Nat) (hv : Layer2Valid layer2 hmin)
+    (hM : (Blincs.concat (message.val.map bytesOfSlice)).size < 2 ^ 64) :
     hazmat.sign seed layer2 message opt_rand ⦃ r =>
       if signC2 p (bytesOf seed) (bytesOf opt_rand)
           (Blincs.concat (message.val.map bytesOfSlice)) (layer2Cache layer2 hmin) then
@@ -150,8 +151,8 @@ theorem hazmat.sign.spec_cand (hr : HashRefines p) (seed : Array U8 64#usize)
   step as ⟨s1, hs1⟩
   step with tweak.KDF_SALT.spec as ⟨t1, ht1⟩
   step with hash.prf.spec hr as ⟨k_salt, hks⟩
-  step with hash.msg.spec hr as ⟨salt, hsalt⟩
-  step with digest.message_digest.spec hr as ⟨x, hx⟩
+  step with hash.msg.spec hr _ _ hM as ⟨salt, hsalt⟩
+  step with digest.message_digest.spec hr _ _ _ hM as ⟨x, hx⟩
   step as ⟨selectors, hleaves, hslot⟩
   have hslot30 : selectors.slot.val < 2 ^ 30 := by
     rw [hslot, Blincs.parse]
@@ -445,7 +446,7 @@ theorem hazmat.sign.spec (hr : HashRefines p) (seed : Array U8 64#usize)
     (Blincs.concat (message.val.map bytesOfSlice)) (nodesBytes layer2.val)
     (layer2Cache layer2 hmin) (by simp [bytesOf_eq]) (by simp [bytesOf_eq]) k1 hM k2
     (cache_ofBytes layer2 hmin hv) (by rw [k4, k3])
-  apply WP.spec_mono (hazmat.sign.spec_cand hr seed layer2 message opt_rand hmin hv)
+  apply WP.spec_mono (hazmat.sign.spec_cand hr seed layer2 message opt_rand hmin hv hM)
   intro r hr'
   apply result_iff_spec
   rw [hspec]

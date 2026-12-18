@@ -20,8 +20,10 @@ Level 1 sources.
 
     lake build    # all theorems, zero `sorry`
 
-`lake build` prints the axioms of the main theorems. Each one uses only `propext`,
-`Classical.choice` and `Quot.sound`.
+`lake build` checks the axioms of the main theorems. `BlincsSecurity/Axioms.lean` runs
+`#print axioms` in `#guard_msgs` with the expected list for each one. The build fails when a list
+is different. Each theorem uses only `propext`, `Classical.choice` and `Quot.sound`.
+`blake3Prims_wf` uses only `propext` and `Quot.sound`.
 
 The library `SlincsV2` in `lakefile.toml` compiles the thirteen Level 1 proof modules from the
 fetched sources, with no change to them.
@@ -51,6 +53,7 @@ fetched sources, with no change to them.
 | `BlincsSecurity/Sign.lean` | `authPath_eq`, `dualSecrets_eq`, `forsSign_eq`, `wotsSignCapture_eq`, `htSignLayer_eq`, `signLower_eq`, `signLayer2_none_eq`, `layout`, `honest_verify`, `signInternal_of`, `signInternal_core` |
 | `BlincsSecurity/Cache.lean` | `authFrom_gen`, `merkleAuthFrom_append`, `subBuild`, `subAuth`, `toList_cacheBytes`, `cache_node`, `cache_ofBytes`, `signLayer2_cache_eq`, `signInternal_of_cache`, `signInternal_core_cache`, `layer2_ok`, `signInternal_cache` |
 | `BlincsSecurity/Blake3WF.lean` | `blake3Prims_wf` |
+| `BlincsSecurity/Axioms.lean` | The check of the axiom lists of the main theorems |
 | `BlincsSecurity/Security.lean` | `forgery`, `forgery2`, `forgeryCache`, `signInternal_eq`, `verify_capped_mu_suf_cma`, `level2_capped_mu_suf_cma`, `blincs_capped_mu_suf_cma`, `level2_cache_capped_mu_suf_cma`, `blincs_cache_capped_mu_suf_cma` |
 
 ## Main theorems (proved)

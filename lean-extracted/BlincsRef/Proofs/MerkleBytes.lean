@@ -77,7 +77,7 @@ theorem hash.thf16.spec (hr : HashRefines p) (key : Array U8 32#usize) (input : 
     hash.thf16 key input t
       ⦃ out => bytesOf out = p.xof16 (bytesOf key) (bytesOfSlice input) t.val ⦄ := by
   obtain ⟨out, h1, h2⟩ := hr.thf16 key input t h ht
-  rw [h1]
+  rw [show hash.thf16 key input t = ok out from h1]
   simpa using h2
 
 theorem hash.prf.spec (hr : HashRefines p) (key : Array U8 32#usize) (input : Slice U8)
@@ -85,7 +85,7 @@ theorem hash.prf.spec (hr : HashRefines p) (key : Array U8 32#usize) (input : Sl
     hash.prf key input t
       ⦃ out => bytesOf out = p.xof32 (bytesOf key) (bytesOfSlice input) t.val ⦄ := by
   obtain ⟨out, h1, h2⟩ := hr.prf key input t h ht
-  rw [h1]
+  rw [show hash.prf key input t = ok out from h1]
   simpa using h2
 
 end blincs_ref

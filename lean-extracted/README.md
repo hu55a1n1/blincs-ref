@@ -7,11 +7,14 @@ make, and proofs that the translated functions agree with the executable specifi
 
 Status: `hazmat.keygen`, `hazmat.sign` and `hazmat.verify` are translated in full and proved
 equal to `keyGenInternal`, `signInternal` and `verify` of the specification. The module `hash`
-is opaque, and the proofs take the hypothesis `HashRefines` about it.
+is opaque, and the proofs take the hypothesis `HashRefines` about it. The theorems about `sign`
+and `verify` hold for a message below `2^64` bytes.
 
 The public API is translated in full too: `Layer2::new`, `HMin`, `VerifyingKey`, `Signature`,
 `SigningKey` and `Layer2Cache`. The key types are proved to be wrappers of the `hazmat`
 functions. The proofs of the wrapper equations use no hypothesis about the hash functions.
+Each constructor of `SigningKey` gives a key whose parts agree (`KeyOk`), and each signature of
+such a key is accepted by `verify` for the verifying key of the key.
 
 ## Versions
 
@@ -79,7 +82,7 @@ The extraction uses these settings:
 | `BlincsRef/Proofs/Parse.lean` | hand-written | `digest::parse` against `Blincs.parse` |
 | `BlincsRef/Proofs/Tweak.lean` | hand-written | `src/tweak.rs` against `lean/Blincs/Tweak.lean` |
 | `BlincsRef/Proofs/Merkle.lean` | hand-written | `merkle::is_sibling` |
-| `BlincsRef/Proofs/HashSeam.lean` | hand-written | The hypothesis `HashRefines` about the module `hash` |
+| `BlincsRef/Proofs/HashSeam.lean` | hand-written | The predicate `HashRefinesFor` on a model of the module `hash`, and the hypothesis `HashRefines` |
 | `BlincsRef/Proofs/Merkle*.lean`, `QuadFold.lean`, `Treehash.lean` | hand-written | `src/merkle.rs` |
 | `BlincsRef/Proofs/Fors.lean` | hand-written | `src/fors.rs` |
 | `BlincsRef/Proofs/Wots*.lean`, `SignLen.lean` | hand-written | `src/wots.rs` |
@@ -92,6 +95,8 @@ The extraction uses these settings:
 | `BlincsRef/Proofs/ApiSigningKey.lean` | hand-written | `src/signing_key.rs` against `hazmat::sign` and `build_layer2` |
 | `BlincsRef/Proofs/ApiCache.lean` | hand-written | `src/cache.rs`, and the keys with a cache |
 | `BlincsRef/Proofs/ApiRng.lean` | hand-written | The methods that take a random number generator |
+| `BlincsRef/Proofs/ApiKeyOk.lean` | hand-written | `KeyOk`, and `sign_parts` against `verify` for the verifying key of the key |
+| `BlincsRef/Axioms.lean` | hand-written | The check of the axiom lists of the headline theorems |
 | `extract.sh` | hand-written | Runs Charon and Aeneas |
 
 ## External items
@@ -124,14 +129,26 @@ and `msg`, and one opaque constant `hash.model : hash.Model`. The names `hash.pr
 about a function that hashes takes a hypothesis that relates `hash.model` to the `Prims` value of
 the specification.
 
-The hypothesis is `HashRefines p`. For `prf`, `thf32` and `thf16` it covers each input of at most
-64 bytes and each tweak below `2^58`. For `msg` it covers each key and each list of message parts.
-Each tweak of the crate is below `2^58`: the tweak theorems below prove this bound.
+`HashRefinesFor m p` says that the four functions of a model `m : hash.Model` compute the
+primitives `p`. The hypothesis is `HashRefines p`, which is `HashRefinesFor hash.model p`. For
+`prf`, `thf32` and `thf16` it covers each input of at most 64 bytes and each tweak below `2^58`.
+For `msg` it covers each key and each list of message parts with a total length below `2^64`
+bytes. This is the input range of the `blake3` crate. Each tweak of the crate is below `2^58`: the
+tweak theorems below prove this bound.
+
+The theorem `hashRefinesFor_blake3_exists` in `../lean-chain` proves that a model `m` with
+`HashRefinesFor m Blincs.blake3Prims` exists. The property of `hash.model` stays a hypothesis.
 
 ### Axioms
 
 The package has zero axioms of its own. Each theorem of the tables below depends on the axioms
 `propext`, `Classical.choice` and `Quot.sound` only.
+
+`BlincsRef/Axioms.lean` checks this for the headline theorems. For each one it runs
+`#print axioms` in `#guard_msgs` with the expected list. `lake build` fails when a list is
+different, for example when a proof uses `sorry` or a new axiom. The headline theorems are
+`hazmat.verify.spec`, `hazmat.sign.spec`, `hazmat.keygen.spec`, the API theorems with a
+`HashRefines` hypothesis, `digest.parse.spec` and `wots.unrank.spec`.
 All functions of the crate that the roots reach are translated.
 
 ### Names in the Rust code
@@ -148,14 +165,14 @@ only.
 
 | Theorem | Statement |
 |---|---|
-| `hazmat.verify.spec` | `hazmat::verify` returns `Ok(())` exactly when `Blincs.verify` accepts. Hypothesis: `HashRefines p` |
+| `hazmat.verify.spec` | `hazmat::verify` returns `Ok(())` exactly when `Blincs.verify` accepts. Hypotheses: `HashRefines p`, a message below `2^64` bytes |
 | `hazmat.sign.spec` | `hazmat::sign` returns `Ok(sig)` exactly when `Blincs.signInternal` gives `sig`, and an error exactly when it gives no signature. Hypotheses: `HashRefines p`, a valid layer-2 slice, a message below `2^64` bytes |
 | `hazmat.keygen.spec` | `hazmat::keygen` writes the cache of `Blincs.keyGenInternal`, or gives the length error and changes nothing. Hypotheses: `HashRefines p`, `h_min ≤ 14` |
 | `fors.sign.spec`, `fors.root_from_signature.spec` | The FORS functions equal `forsSign` and `forsVerify` |
 | `wots.unrank.spec` | `wots::unrank` is total, equals `wotsMtUnrank`, and each digit is at most 4 |
 | `wots.public_key.spec`, `wots.sign.spec`, `wots.public_key_from_signature.spec` | The WOTS-MT functions equal `wotsPk`, `wotsSign` and `wotsVerifyPk` |
 | `merkle.root_from_path.spec`, `merkle.treehash_step.spec`, `PassInv.final_levels` | The Merkle functions equal `rootFromPath`, `merkleLevels` and `authPath`. `root_from_path` takes the hypothesis that the number of siblings is a `u32`. `root_from_path` and `treehash_step` take the hypothesis that the tweak closure returns tweaks below `2^58` |
-| `digest.message_digest.spec` | The message digest equals `hMsg` |
+| `digest.message_digest.spec` | The message digest equals `hMsg`. Hypotheses: `HashRefines p`, a message below `2^64` bytes |
 | `digest.parse.spec` | For each `x : [u8; 32]`, `parse x` returns `s`. The values of `s.leaves` are `(Blincs.parse (bytesOf x)).1`. The value of `s.slot` is `(Blincs.parse (bytesOf x)).2` |
 | `tweak.Tweak.new.spec` | `Tweak::new(domain, payload)` is `tDom domain ||| payload` and is below `2^58`, for `1 ≤ domain ≤ 12` and `payload < 2^54` |
 | `tweak.K_MSG.spec`, `tweak.H_MSG_FIN.spec`, `tweak.KDF_SALT.spec`, `tweak.SK_PRF.spec` | The constant is `tKMsg`, `tHMsgFin`, `tKdfSalt`, `tSkPrf` |
@@ -181,6 +198,10 @@ below `2^58`. `bytesOf` converts a Rust byte array to a `ByteArray` of the speci
 `hmin ..= 14`. A theorem with the suffix `_eq` is an equation between two Rust functions. It
 takes no hypothesis about the hash functions.
 
+`KeyOk k` says that the parts of the signing key `k` agree. The public seed of `k.verifying_key`
+is the second half of `k.seed`. When `k.cache` is `some c`, the cache `c` is valid
+(`CacheValid c hmin` for one `hmin`) and its root node is `k.verifying_key.root`.
+
 | Theorem | Statement |
 |---|---|
 | `hazmat.Layer2.new.spec` | `Layer2::new(nodes)` returns `Some(nodes)` when `Layer2Valid nodes hmin` holds for one `hmin`: the slice has `2^(15 - hmin) - 1` nodes and `hmin ≤ 14`. In all other cases it returns `None`. Hypothesis: the slice has less than `usize::MAX` nodes |
@@ -188,7 +209,7 @@ takes no hypothesis about the hash functions.
 | `verifying_key.VerifyingKey.to_bytes.spec`, `from.spec`, `try_from.spec` | The conversions agree with `KeyBytes`. `try_from` gives `Err(InvalidLength)` for a length that is not 48 |
 | `KeyBytes.key_eq` | Two keys with the same encoding are equal |
 | `verifying_key.VerifyingKey.multipart_verify_eq`, `verify_eq` | For `KeyBytes k key`: `multipart_verify` and `verify` on `k` are equal to `hazmat::verify` on `key` |
-| `verifying_key.VerifyingKey.multipart_verify.spec`, `verify.spec` | The result is `Ok(())` exactly when `Blincs.verify` accepts. Hypothesis: `HashRefines p` |
+| `verifying_key.VerifyingKey.multipart_verify.spec`, `verify.spec` | The result is `Ok(())` exactly when `Blincs.verify` accepts. Hypotheses: `HashRefines p`, a message below `2^64` bytes |
 | `sig.Signature.as_bytes_eq`, `from_eq`, `into_eq`, `as_ref_eq`, `try_from.spec` | Each conversion returns the same bytes. `try_from` gives `Err(InvalidLength)` for a length that is not 6,656 |
 | `signing_key.SigningKey.sign_parts_eq_no_cache` | For a key with no cache: `sign_parts` is `hazmat::sign` with the slice of one node, the root of the verifying key. `Layer2Mismatch` becomes `KeyMismatch`, and `SelfCheck` stays `SelfCheck` |
 | `signing_key.SigningKey.sign_parts_eq_cache` | For a key with a cache: `sign_parts` is `hazmat::sign` with the nodes of the cache. `Layer2Mismatch` becomes `InvalidCache`, and `SelfCheck` stays `SelfCheck` |
@@ -202,6 +223,13 @@ takes no hypothesis about the hash functions.
 | `signing_key.SigningKey.try_multipart_sign_with_rng_eq` | For each generator: when `try_fill_bytes` on 32 zero bytes gives `Ok`, the result is `sign_parts` with the 32 bytes of the buffer as `opt_rand`. When it gives an error, the result is an error |
 | `signing_key.SigningKey.try_sign_with_rng_eq` | `try_sign_with_rng` is `try_multipart_sign_with_rng` with the message as one part |
 | `signing_key.SigningKey.try_generate_from_rng_eq` | For each generator: when `try_fill_bytes` on 64 zero bytes gives `Ok`, the result is `from_keypair_seed` on the 64 bytes. When it gives an error, the result is `Err(Rng)` |
+| `signing_key.SigningKey.from_keypair_seed.keyOk`, `from_keypair_seed_with_cache.keyOk` | The key has `KeyOk`. Hypotheses: `HashRefines p`, and `h_min ≤ 14` for the key with a cache |
+| `signing_key.SigningKey.from_keypair_seed_and_verifying_key.keyOk` | Each key of an `Ok` result has `KeyOk` |
+| `signing_key.SigningKey.with_layer2_cache.keyOk` | Each key of an `Ok` result has `KeyOk`. Hypotheses: `KeyOk` for the input key, `CacheValid` for the cache |
+| `signing_key.SigningKey.try_generate_from_rng.keyOk` | Each key of an `Ok` result has `KeyOk`. Hypotheses: `HashRefines p`, and the hypotheses of `try_generate_from_rng_eq` about the generator |
+| `signInternal_verify` | Level 2: when `Blincs.signInternal` gives `sig`, the salt has 32 bytes and `sig` has 6,656 bytes, `Blincs.verify` accepts `sig` for the same public key and message |
+| `signing_key.SigningKey.sign_parts.verify_ok` | When `sign_parts` returns `Ok(sig)`, `Blincs.verify` accepts `sig` for the encoding `P ∥ root` of the verifying key of the key and the same message. Hypotheses: `HashRefines p`, `KeyOk`, a message below `2^64` bytes |
+| `signing_key.SigningKey.sign_parts.multipart_verify_ok` | With the same hypotheses: when `sign_parts` returns `Ok(sig)`, `multipart_verify` on the verifying key of the key, the same message and `sig` returns `Ok(())` |
 
 Limits of these theorems:
 

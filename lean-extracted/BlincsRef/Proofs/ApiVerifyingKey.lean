@@ -144,30 +144,34 @@ variable {p : Blincs.Prims}
 /-- `multipart_verify` returns `Ok(())` exactly when `Verify` of the specification accepts the
 encoding of the key, the concatenation of the message parts and the signature.
 
-- `hr`: the Rust hash functions compute the primitives `p`. -/
+- `hr`: the Rust hash functions compute the primitives `p`.
+- `hM`: the message is shorter than `2^64` bytes. -/
 theorem verifying_key.VerifyingKey.multipart_verify.spec (hr : HashRefines p)
     (k : verifying_key.VerifyingKey) (key : Array U8 48#usize) (hk : KeyBytes k key)
-    (message : Slice (Slice U8)) (candidate : sig.Signature) :
+    (message : Slice (Slice U8)) (candidate : sig.Signature)
+    (hM : (Blincs.concat (message.val.map bytesOfSlice)).size < 2 ^ 64) :
     verifying_key.VerifyingKey.Insts.SignatureVerifierMultipartVerifierSignature.multipart_verify
       k message candidate
       ⦃ r => r = core.result.Result.Ok () ↔
         Blincs.verify p (bytesOf key) (Blincs.concat (message.val.map bytesOfSlice))
           (bytesOf candidate) = true ⦄ := by
   rw [verifying_key.VerifyingKey.multipart_verify_eq k key hk]
-  exact hazmat.verify.spec hr key message candidate
+  exact hazmat.verify.spec hr key message candidate hM
 
 /-- `Verifier::verify` returns `Ok(())` exactly when `Verify` of the specification accepts the
 encoding of the key, the message and the signature.
 
-- `hr`: the Rust hash functions compute the primitives `p`. -/
+- `hr`: the Rust hash functions compute the primitives `p`.
+- `hM`: the message is shorter than `2^64` bytes. -/
 theorem verifying_key.VerifyingKey.verify.spec (hr : HashRefines p)
     (k : verifying_key.VerifyingKey) (key : Array U8 48#usize) (hk : KeyBytes k key)
-    (message : Slice U8) (candidate : sig.Signature) :
+    (message : Slice U8) (candidate : sig.Signature) (hM : (bytesOfSlice message).size < 2 ^ 64) :
     verifying_key.VerifyingKey.Insts.SignatureVerifierVerifierSignature.verify k message candidate
       ⦃ r => r = core.result.Result.Ok () ↔
         Blincs.verify p (bytesOf key) (bytesOfSlice message) (bytesOf candidate) = true ⦄ := by
   rw [verifying_key.VerifyingKey.verify_eq k key hk]
   have h := hazmat.verify.spec hr key (Array.to_slice (Array.make 1#usize [message])) candidate
+    (by simpa [Blincs.concat] using hM)
   simpa [Blincs.concat] using h
 
 end blincs_ref
