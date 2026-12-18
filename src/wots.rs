@@ -100,14 +100,13 @@ fn chain_step(
     thf16(public_seed, node, tweak)
 }
 
-/// Calls `f(c, z_{c,0})` for each chain `c`, with the secret chain start `z_{c,0}`.
-fn for_each_chain_start(sk_seed: &Bytes32, address: HtAddress, mut f: impl FnMut(usize, &Node)) {
-    for pair in 0..WOTS_CHAINS / 2 {
-        let secrets = prf(sk_seed, &[], tweak::wots_prf(address, pair as u32));
-        for (r, start) in secrets.as_chunks::<N>().0.iter().enumerate() {
-            f(2 * pair + r, start);
-        }
-    }
+/// Returns the secret chain start `z_{c,0}` of the chain `c = 2 * pair + r`.
+///
+/// One PRF call gives the 32 bytes `secrets`, which are the chain starts of one pair.
+fn chain_start(secrets: &Bytes32, r: usize) -> Node {
+    let mut start = [0; N];
+    start.copy_from_slice(&secrets[N * r..N * (r + 1)]);
+    start
 }
 
 /// `QuadFold64`: folds the 64 chain ends to the WOTS-MT public key.
@@ -115,31 +114,43 @@ fn fold(public_seed: &Bytes32, ends: &mut [Node; WOTS_CHAINS], address: HtAddres
     quad_fold(public_seed, ends, |level, q| tweak::wots_quad(address, level, q))
 }
 
+/// `WOTS_PK`: computes the public key at `address`.
+pub(crate) fn public_key(sk_seed: &Bytes32, public_seed: &Bytes32, address: HtAddress) -> Node {
+    let mut unused = [0; 0];
+    public_key_capture(sk_seed, public_seed, address, None, &mut unused)
+}
+
 /// `WOTS_PK` and `WOTS_SignCapture`: computes the public key at `address`.
 ///
-/// If `capture` is `Some((digits, signature))`, the function also writes the
-/// signature of `digits` to `signature` in the same pass.
-pub(crate) fn public_key(
+/// If `digits` is `Some`, the function also writes the signature of the
+/// digits to `signature` in the same pass. If `digits` is `None`, the
+/// function does not use `signature`.
+pub(crate) fn public_key_capture(
     sk_seed: &Bytes32,
     public_seed: &Bytes32,
     address: HtAddress,
-    mut capture: Option<(&Digits, &mut [u8])>,
+    digits: Option<&Digits>,
+    signature: &mut [u8],
 ) -> Node {
     let mut ends = [[0; N]; WOTS_CHAINS];
-    for_each_chain_start(sk_seed, address, |c, start| {
-        let mut node = *start;
-        for step in 0..=WOTS_STEPS {
-            if let Some((digits, signature)) = &mut capture
-                && step == WOTS_STEPS - digits.0[c]
-            {
-                signature[N * c..N * (c + 1)].copy_from_slice(&node);
+    for pair in 0..WOTS_CHAINS / 2 {
+        let secrets = prf(sk_seed, &[], tweak::wots_prf(address, pair as u32));
+        for r in 0..2 {
+            let c = 2 * pair + r;
+            let mut node = chain_start(&secrets, r);
+            for step in 0..=WOTS_STEPS {
+                if let Some(digits) = digits
+                    && step == WOTS_STEPS - digits.0[c]
+                {
+                    signature[N * c..N * (c + 1)].copy_from_slice(&node);
+                }
+                if step < WOTS_STEPS {
+                    node = chain_step(public_seed, &node, address, c, step);
+                }
             }
-            if step < WOTS_STEPS {
-                node = chain_step(public_seed, &node, address, c, step);
-            }
+            ends[c] = node;
         }
-        ends[c] = node;
-    });
+    }
     fold(public_seed, &mut ends, address)
 }
 
@@ -151,13 +162,17 @@ pub(crate) fn sign(
     digits: &Digits,
     signature: &mut [u8],
 ) {
-    for_each_chain_start(sk_seed, address, |c, start| {
-        let mut node = *start;
-        for step in 0..WOTS_STEPS - digits.0[c] {
-            node = chain_step(public_seed, &node, address, c, step);
+    for pair in 0..WOTS_CHAINS / 2 {
+        let secrets = prf(sk_seed, &[], tweak::wots_prf(address, pair as u32));
+        for r in 0..2 {
+            let c = 2 * pair + r;
+            let mut node = chain_start(&secrets, r);
+            for step in 0..WOTS_STEPS - digits.0[c] {
+                node = chain_step(public_seed, &node, address, c, step);
+            }
+            signature[N * c..N * (c + 1)].copy_from_slice(&node);
         }
-        signature[N * c..N * (c + 1)].copy_from_slice(&node);
-    });
+    }
 }
 
 /// `WOTS_VerifyPK`: computes the public key that `signature` gives for `digits`.
@@ -261,10 +276,10 @@ mod tests {
         let address = HtAddress { layer: 2, tree: 0, leaf: 16_383 };
         let digits = unrank(&[0x5a; N]);
 
-        let public_key_only = public_key(&sk_seed, &public_seed, address, None);
+        let public_key_only = public_key(&sk_seed, &public_seed, address);
         let mut captured = [0; WOTS_SIG_LEN];
         let with_capture =
-            public_key(&sk_seed, &public_seed, address, Some((&digits, &mut captured[..])));
+            public_key_capture(&sk_seed, &public_seed, address, Some(&digits), &mut captured);
         assert_eq!(public_key_only, with_capture);
         assert_eq!(
             public_key_from_signature(&public_seed, address, &digits, &captured),

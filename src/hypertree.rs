@@ -20,7 +20,7 @@ pub(crate) fn top_root(
         public_seed,
         TOP_HEIGHT,
         0,
-        |leaf| wots::public_key(sk_seed, public_seed, HtAddress { layer: 2, tree: 0, leaf }, None),
+        |leaf| wots::public_key(sk_seed, public_seed, HtAddress { layer: 2, tree: 0, leaf }),
         |h, u| tweak::ht_node(2, 0, h, u),
         visit,
     )
@@ -47,8 +47,13 @@ pub(crate) fn sign_subtree(
         height,
         address.leaf >> height,
         |leaf| {
-            let capture = (leaf == address.leaf).then_some((&digits, &mut *wots_signature));
-            wots::public_key(sk_seed, public_seed, HtAddress { leaf, ..address }, capture)
+            let leaf_address = HtAddress { leaf, ..address };
+            if leaf == address.leaf {
+                let digits = Some(&digits);
+                wots::public_key_capture(sk_seed, public_seed, leaf_address, digits, wots_signature)
+            } else {
+                wots::public_key(sk_seed, public_seed, leaf_address)
+            }
         },
         |h, u| tweak::ht_node(address.layer, address.tree, h, u),
         |h, u, node| {

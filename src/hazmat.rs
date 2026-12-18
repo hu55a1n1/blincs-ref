@@ -234,36 +234,51 @@ pub fn sign(
 
     // The buffer is erased on each return path. An error releases no signature bytes.
     let mut signature = Zeroizing::new([0; SIGNATURE_LEN]);
-    let (salt_out, rest) = signature.split_at_mut(FORS_OFFSET);
-    let (fors_out, mut ht_out) = rest.split_at_mut(HT_OFFSET - FORS_OFFSET);
-    salt_out.copy_from_slice(&salt);
-    let mut node = fors::sign(sk_seed, public_seed, &selectors, fors_out);
+    signature[..FORS_OFFSET].copy_from_slice(&salt);
+    let mut node =
+        fors::sign(sk_seed, public_seed, &selectors, &mut signature[FORS_OFFSET..HT_OFFSET]);
 
     // Hypertree layers 0 and 1: build the full subtree of 256 leaves.
-    let mut rem = selectors.slot();
-    for (layer, height) in (0..).zip(HT_HEIGHTS).take(2) {
-        let address = HtAddress { layer, tree: rem >> height, leaf: rem & ((1 << height) - 1) };
-        let (wots_out, rest) = ht_out.split_at_mut(WOTS_SIG_LEN);
-        let (auth_out, rest) = rest.split_at_mut(N * height as usize);
-        ht_out = rest;
-        node = hypertree::sign_subtree(
-            sk_seed,
-            public_seed,
-            address,
-            height,
-            &node,
-            wots_out,
-            auth_out,
-        );
-        rem = address.tree;
-    }
-    sign_top_layer(sk_seed, public_seed, layer2, rem, &node, ht_out)?;
+    // Layer 2: build the subtree that `layer2` does not cover.
+    let slot = selectors.slot();
+    let (out_0, rest) = signature[HT_OFFSET..].split_at_mut(LOWER_LAYER_LEN);
+    let (out_1, out_top) = rest.split_at_mut(LOWER_LAYER_LEN);
+    node = sign_lower_layer(sk_seed, public_seed, 0, slot, &node, out_0);
+    node = sign_lower_layer(sk_seed, public_seed, 1, slot >> LOWER_HEIGHT, &node, out_1);
+    let leaf = slot >> (2 * LOWER_HEIGHT);
+    sign_top_layer(sk_seed, public_seed, layer2, leaf, &node, out_top)?;
 
     // The self-check before release. It also does the check of rule C3.
     if !verify_core(public_seed, layer2.root(), &x, &signature) {
         return Err(SignError::SelfCheck);
     }
     Ok(*signature)
+}
+
+/// The height of the hypertree layers 0 and 1.
+const LOWER_HEIGHT: u32 = HT_HEIGHTS[0];
+const _: () = assert!(HT_HEIGHTS[1] == LOWER_HEIGHT);
+
+/// Length in bytes of the signature section of layer 0 or layer 1.
+const LOWER_LAYER_LEN: usize = WOTS_SIG_LEN + N * LOWER_HEIGHT as usize;
+
+/// Signs `digest` with hypertree layer `layer`, which is 0 or 1, and returns the root of the tree.
+///
+/// `rem` is the slot `J` with the bits of the lower layers removed. The
+/// function builds the full tree of 256 leaves and writes the WOTS-MT
+/// signature and the authentication path to `out`.
+fn sign_lower_layer(
+    sk_seed: &Bytes32,
+    public_seed: &Bytes32,
+    layer: u32,
+    rem: u32,
+    digest: &Node,
+    out: &mut [u8],
+) -> Node {
+    let address =
+        HtAddress { layer, tree: rem >> LOWER_HEIGHT, leaf: rem & ((1 << LOWER_HEIGHT) - 1) };
+    let (wots_out, auth_out) = out.split_at_mut(WOTS_SIG_LEN);
+    hypertree::sign_subtree(sk_seed, public_seed, address, LOWER_HEIGHT, digest, wots_out, auth_out)
 }
 
 /// Signs `digest` with the leaf `leaf` of hypertree layer 2.
