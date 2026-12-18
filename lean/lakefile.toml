@@ -1,0 +1,12 @@
+name = "blincs"
+defaultTargets = ["Blincs", "kat"]
+
+[[lean_lib]]
+name = "Blake3"
+
+[[lean_lib]]
+name = "Blincs"
+
+[[lean_exe]]
+name = "kat"
+root = "Kat"
