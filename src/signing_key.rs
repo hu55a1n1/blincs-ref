@@ -159,7 +159,7 @@ impl SigningKey {
         // An early return: Aeneas does not join two branches that borrow different nodes.
         #[cfg(feature = "alloc")]
         if let Some(layer2_cache) = &self.cache {
-            return self.sign_with(layer2_cache.as_layer2(), message, opt_rand);
+            return self.sign_with(layer2_cache.layer2(), message, opt_rand);
         }
         self.sign_with(Layer2(&[self.verifying_key.root]), message, opt_rand)
     }

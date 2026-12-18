@@ -392,7 +392,7 @@ fn low_level_functions() {
     let expected = KEY.sign_parts(&[&v.message], &v.opt_rand).unwrap();
 
     // With the full node set, and with the root only.
-    let full = KEY.layer2_cache().unwrap().as_layer2();
+    let full = KEY.layer2_cache().unwrap().layer2();
     let root = [ROOT];
     for layer2 in [full, Layer2::new(&root).unwrap()] {
         let signature = hazmat::sign(&KEYPAIR_SEED, layer2, &[&v.message], &v.opt_rand).unwrap();

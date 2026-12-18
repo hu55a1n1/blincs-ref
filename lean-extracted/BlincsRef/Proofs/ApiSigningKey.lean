@@ -75,7 +75,7 @@ theorem signing_key.SigningKey.sign_parts_eq_cache (k : signing_key.SigningKey)
       let r ← hazmat.sign k.seed (alloc.vec.Vec.deref c.nodes) message opt_rand
       ok (apiSignResult true r)) := by
   unfold signing_key.SigningKey.sign_parts
-  simp [hc, signing_key.SigningKey.sign_with_eq, cache.Layer2Cache.as_layer2]
+  simp [hc, signing_key.SigningKey.sign_with_eq, cache.Layer2Cache.layer2]
 
 /-! ## The model of `==` on byte arrays -/
 

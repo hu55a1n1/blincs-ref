@@ -194,13 +194,20 @@ def cache.Layer2Cache.new
       core.clone.CloneU8) a i
   ok { nodes := v }
 
-/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::as_layer2]:
-    Source: 'src/cache.rs', lines 33:4-35:5
-    Visibility: public -/
-def cache.Layer2Cache.as_layer2
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::layer2]:
+    Source: 'src/cache.rs', lines 31:4-33:5 -/
+def cache.Layer2Cache.layer2
   (self : cache.Layer2Cache) : Result hazmat.Layer2 := do
   let s := alloc.vec.Vec.deref self.nodes
   ok s
+
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::as_layer2]:
+    Source: 'src/cache.rs', lines 38:4-40:5
+    Visibility: public -/
+def cache.Layer2Cache.as_layer2
+  (self : cache.Layer2Cache) : Result hazmat.Layer2 := do
+  let l ← cache.Layer2Cache.layer2 self
+  ok l
 
 /-- [blincs_ref::hazmat::slot]:
     Source: 'src/hazmat.rs', lines 114:0-116:1 -/
@@ -242,12 +249,12 @@ def hazmat.Layer2.node
   Slice.index_usize self i4
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::node]:
-    Source: 'src/cache.rs', lines 44:4-46:5 -/
+    Source: 'src/cache.rs', lines 43:4-45:5 -/
 def cache.Layer2Cache.node
   (self : cache.Layer2Cache) (height : Std.U32) (index : Std.U32) :
   Result (Array Std.U8 16#usize)
   := do
-  let l ← cache.Layer2Cache.as_layer2 self
+  let l ← cache.Layer2Cache.layer2 self
   hazmat.Layer2.node l height index
 
 /-- [blincs_ref::hazmat::{impl core::convert::From<blincs_ref::hazmat::HMin> for u8}::from]:
@@ -265,15 +272,15 @@ def U8.Insts.CoreConvertFromHMin : core.convert.From Std.U8 hazmat.HMin := {
 }
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::h_min]:
-    Source: 'src/cache.rs', lines 50:4-52:5
+    Source: 'src/cache.rs', lines 49:4-51:5
     Visibility: public -/
 def cache.Layer2Cache.h_min (self : cache.Layer2Cache) : Result Std.U8 := do
-  let l ← cache.Layer2Cache.as_layer2 self
+  let l ← cache.Layer2Cache.layer2 self
   let h ← hazmat.Layer2.h_min l
   core.convert.IntoFrom.into U8.Insts.CoreConvertFromHMin h
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::as_bytes]:
-    Source: 'src/cache.rs', lines 56:4-58:5
+    Source: 'src/cache.rs', lines 55:4-57:5
     Visibility: public -/
 def cache.Layer2Cache.as_bytes
   (self : cache.Layer2Cache) : Result (Slice Std.U8) := do
@@ -304,7 +311,7 @@ def hazmat.Layer2.new
   core.bool.Bool.then_some b1 nodes
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::from_bytes]:
-    Source: 'src/cache.rs', lines 67:4-75:5
+    Source: 'src/cache.rs', lines 66:4-74:5
     Visibility: public -/
 def cache.Layer2Cache.from_bytes
   (bytes : Slice Std.U8) :
@@ -329,7 +336,7 @@ def cache.Layer2Cache.from_bytes
   else ok (core.result.Result.Err error.Error.InvalidCache)
 
 /-- [blincs_ref::cache::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::cache::Layer2Cache}::try_from]:
-    Source: 'src/cache.rs', lines 81:4-83:5
+    Source: 'src/cache.rs', lines 80:4-82:5
     Visibility: public -/
 def cache.Layer2Cache.Insts.CoreConvertTryFromShared0SliceU8Error.try_from
   (bytes : Slice Std.U8) :
@@ -3715,7 +3722,7 @@ def signing_key.SigningKey.sign_parts
       lift (Array.to_slice (Array.make 1#usize [ self.verifying_key.root ]))
     signing_key.SigningKey.sign_with self s message opt_rand
   | some layer2_cache =>
-    let l ← cache.Layer2Cache.as_layer2 layer2_cache
+    let l ← cache.Layer2Cache.layer2 layer2_cache
     signing_key.SigningKey.sign_with self l message opt_rand
 
 /-- [blincs_ref::signing_key::{impl signature::keypair::Keypair<blincs_ref::verifying_key::VerifyingKey> for blincs_ref::signing_key::SigningKey}::verifying_key]:

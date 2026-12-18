@@ -55,9 +55,14 @@ theorem as_chunks16_spec (s : Slice U8) :
   simp only [show ¬ (16#usize).val = 0 by decide, ↓reduceIte, WP.spec_ok, WP.uncurry'_pair]
   simpa [Slice.length] using chunksExact_props 16#usize (by decide) s.val
 
+/-- `layer2` returns the nodes of the cache. -/
+theorem cache.Layer2Cache.layer2_eq (c : cache.Layer2Cache) :
+    cache.Layer2Cache.layer2 c = ok (alloc.vec.Vec.deref c.nodes) := rfl
+
 /-- `as_layer2` returns the nodes of the cache. -/
 theorem cache.Layer2Cache.as_layer2_eq (c : cache.Layer2Cache) :
-    cache.Layer2Cache.as_layer2 c = ok (alloc.vec.Vec.deref c.nodes) := rfl
+    cache.Layer2Cache.as_layer2 c = ok (alloc.vec.Vec.deref c.nodes) := by
+  simp [cache.Layer2Cache.as_layer2, cache.Layer2Cache.layer2_eq]
 
 /-- `Layer2Cache::new` returns a valid cache of zero nodes, for `h_min ≤ 14`. -/
 theorem cache.Layer2Cache.new.spec (h_min : hazmat.HMin) (h : h_min.val ≤ 14) :
@@ -79,7 +84,7 @@ theorem cache.Layer2Cache.h_min.spec (c : cache.Layer2Cache) (hmin : Nat)
     (hv : CacheValid c hmin) :
     cache.Layer2Cache.h_min c ⦃ r => r.val = hmin ⦄ := by
   unfold cache.Layer2Cache.h_min
-  simp only [cache.Layer2Cache.as_layer2_eq, Aeneas.Std.bind_ok]
+  simp only [cache.Layer2Cache.layer2_eq, Aeneas.Std.bind_ok]
   step with hazmat.Layer2.h_min.spec _ hmin hv as ⟨h, hh⟩
   simp [U8.Insts.CoreConvertFromHMin.from, hh]
 
@@ -90,7 +95,7 @@ theorem cache.Layer2Cache.node.spec (c : cache.Layer2Cache) (hmin : Nat) (height
     cache.Layer2Cache.node c height index
       ⦃ r => r = c.nodes.val[Blincs.topHeapSlot height.val index.val - 1]! ⦄ := by
   unfold cache.Layer2Cache.node
-  simp only [cache.Layer2Cache.as_layer2_eq, Aeneas.Std.bind_ok]
+  simp only [cache.Layer2Cache.layer2_eq, Aeneas.Std.bind_ok]
   step with hazmat.Layer2.node.spec _ hmin height index hv h1 h2 hi as ⟨r, hr⟩
   simpa [alloc.vec.Vec.deref] using hr
 

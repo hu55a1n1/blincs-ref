@@ -126,18 +126,28 @@ jobs:
         with:
           lake-package-directory: lean-chain
 
-  # The hand-written Lean files hold complete proofs and no axioms, and the version pins agree.
-  # The files `Axioms.lean` make the builds above fail for a theorem with a different axiom list.
+  # The Lean files hold complete proofs and no axioms, and the version pins agree.
+  # `lean-chain/BlincsChain/AllAxioms.lean` makes the build of `lean-chain` fail if a declaration
+  # of a project module depends on an axiom outside the standard three.
   lean-hygiene:
     runs-on: ubuntu-latest
+    env:
+      LEAN_DIRS: lean lean-extracted lean-security lean-chain
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Complete proofs and no axioms
+      - name: Complete proofs
         run: |
-          ! grep -rnwE 'sorry|admit|native_decide|implemented_by|extern' --include='*.lean' \
-            lean/Blincs lean/Kat.lean lean-extracted/BlincsRef lean-security/BlincsSecurity lean-chain/BlincsChain
-          ! grep -rnE '^\s*(private |protected )?(axiom|unsafe) ' --include='*.lean' \
-            lean/Blincs lean/Kat.lean lean-extracted/BlincsRef lean-security/BlincsSecurity lean-chain/BlincsChain
+          if grep -rnwE 'sorry|admit|native_decide|ofReduceBool' --include='*.lean' \
+              --exclude-dir=.lake --exclude-dir=templates $LEAN_DIRS; then
+            exit 1
+          fi
+      # The build of `lean-chain` finds each axiom. This step finds code that the build cannot see.
+      - name: No escapes from the kernel
+        run: |
+          if grep -rnE '(^|[^a-zA-Z_.`])(unsafe|implemented_by|extern|csimp|skipKernelTC|run_cmd|run_meta|elab_rules|addDecl|addAndCompile)([^a-zA-Z_]|$)' \
+              --include='*.lean' --exclude-dir=.lake --exclude-dir=templates $LEAN_DIRS; then
+            exit 1
+          fi
       - name: One Lean toolchain
         run: |
           cmp lean/lean-toolchain lean-extracted/lean-toolchain

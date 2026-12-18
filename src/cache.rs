@@ -27,28 +27,27 @@ impl Layer2Cache {
         Self { nodes: vec![[0; N]; h_min.node_count()] }
     }
 
+    /// Returns the nodes as the layer-2 input of the low-level signing function.
+    pub(crate) fn layer2(&self) -> Layer2<'_> {
+        Layer2(&self.nodes)
+    }
+
     /// Returns the nodes as the layer-2 input of [`hazmat::sign`](crate::hazmat::sign).
     #[cfg(feature = "hazmat")]
     #[must_use]
     pub fn as_layer2(&self) -> Layer2<'_> {
-        Layer2(&self.nodes)
-    }
-
-    /// Returns the nodes as the layer-2 input of the low-level signing function.
-    #[cfg(not(feature = "hazmat"))]
-    pub(crate) fn as_layer2(&self) -> Layer2<'_> {
-        Layer2(&self.nodes)
+        self.layer2()
     }
 
     /// Returns the node `(height, index)`. The height must be `h_min` or more.
     pub(crate) fn node(&self, height: u32, index: u32) -> Node {
-        *self.as_layer2().node(height, index)
+        *self.layer2().node(height, index)
     }
 
     /// Returns the lowest height that the cache covers.
     #[must_use]
     pub fn h_min(&self) -> u8 {
-        self.as_layer2().h_min().into()
+        self.layer2().h_min().into()
     }
 
     /// Returns the compact byte encoding.
