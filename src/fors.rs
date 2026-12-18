@@ -1,4 +1,8 @@
 //! The FORS forest: 16 binary Merkle trees of height 11 (Sections 3.1 and 3.2).
+//!
+//! This module is in the subset of Rust that Aeneas translates: index loops,
+//! and no closure with mutable state. Keep this form, because the Lean proofs
+//! in `lean-extracted/` are about the translation of this code.
 
 use crate::{
     digest::Selectors,

@@ -5,8 +5,9 @@ This directory holds a byte-level, executable Lean 4 specification of BLINCS
 source of the algorithms. A compiled runner checks the definitions against the conformance
 values of section 6 of the specification.
 
-Status: executable specification with known-answer tests. The project contains definitions
-only. Proofs are future work.
+Status: executable specification with known-answer tests. This package holds definitions only.
+The proofs about these definitions are in `../lean-extracted`, `../lean-security` and
+`../lean-chain`.
 
 ## Design
 
@@ -70,7 +71,7 @@ a cache with a wrong root, and a `PK` with a different `P`.
 
 ## BLAKE3
 
-`Blake3.lean` is an unchanged copy of `c2sp/BLAKE3/Blake3.lean` from
+`Blake3.lean` is a copy of `c2sp/BLAKE3/Blake3.lean`, with a source note at its top, from
 `servil-software-factory/BLAKE3` at commit `efe34a81b93132c9a216b909f19cb9defbebd3db`.
 That project is available under the MIT license and the Apache License 2.0, among others.
 `b3Xof32` calls its `BLAKE3_COMPRESS` one time with the flags `0x1B`, as Table 3 specifies.

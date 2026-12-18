@@ -4,7 +4,6 @@
 --
 -- Part 1: models of functions of `core`, `subtle` and `zeroize`. These are definitions.
 -- Part 2: the hash seam. `hash.model` is an opaque constant of type `hash.Model`.
--- Part 3: crate functions that are opaque in the extraction. These are axioms.
 module
 public import Aeneas
 public import BlincsRef.Types

@@ -401,6 +401,11 @@ fn low_level_functions() {
         assert_eq!(hazmat::verify(&key_bytes, &[b"other"], &signature), Err(VerifyError));
     }
 
+    // `keygen` writes the nodes of the heights `7..=14`.
+    let mut nodes = vec![[0; N]; 255];
+    hazmat::keygen(&KEYPAIR_SEED, HMin::try_from(7).unwrap(), &mut nodes).unwrap();
+    assert_eq!(nodes.as_flattened(), &KEY.layer2_cache().unwrap().as_bytes()[..N * 255]);
+
     // A wrong root is a layer-2 node that does not agree with the seed.
     let mut bad = root;
     bad[0][0] ^= 1;

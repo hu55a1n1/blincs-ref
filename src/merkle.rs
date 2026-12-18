@@ -1,4 +1,8 @@
 //! Binary Merkle trees and the 4-ary fold (Sections 3.1, 3.2 and 3.4).
+//!
+//! This module is in the subset of Rust that Aeneas translates: index loops,
+//! and no closure with mutable state. Keep this form, because the Lean proofs
+//! in `lean-extracted/` are about the translation of this code.
 
 use crate::{
     hash::{Bytes32, thf16},
@@ -43,6 +47,10 @@ pub(crate) fn treehash_step(
 ///
 /// `top` is the result of [`treehash_step`] for the leaf `leaf`. The node
 /// of the height `h` goes to `auth[16 * h..]`.
+///
+/// `auth` has `16 * height` bytes. `leaf` and `target` must be in the same
+/// subtree of that height: the node of the height `height` is then an
+/// ancestor of `target`, thus `is_sibling` is false for it and the writes stay in `auth`.
 pub(crate) fn copy_auth(pending: &Pending, top: u32, leaf: u32, target: u32, auth: &mut [u8]) {
     for h in 0..=top {
         if is_sibling(target, h, leaf >> h) {

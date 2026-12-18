@@ -85,8 +85,10 @@ impl SigningKey {
 
     /// Makes a key from a keypair seed and its verifying key.
     ///
-    /// This function is fast. It does not compute the layer-2 root. Signing
-    /// fails if the root of `verifying_key` is not the root of the seed.
+    /// This function is fast. It does not compute the layer-2 root. With no
+    /// cache, signing fails if the root of `verifying_key` is not the root of
+    /// the seed. With a cache, each signature is valid for the root of the
+    /// cache, and the rules C1 and C2 are the checks of the cache.
     ///
     /// # Errors
     ///

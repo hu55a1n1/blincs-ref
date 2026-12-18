@@ -29,7 +29,7 @@ functions. The proofs of the wrapper equations use no hypothesis about the hash 
 Install `elan`. Then:
 
     lake exe cache get   # downloads the compiled Mathlib, about 7 GB on disk
-    lake build           # about 15 s after the download
+    lake build           # some minutes for a first build, after the download
 
 `lake build` also builds the specification package `../lean`, which is a path dependency.
 
@@ -39,10 +39,20 @@ Install `nix`. Then:
 
     ./extract.sh
 
-The script builds Charon and Aeneas from the pinned flake and writes four files to `BlincsRef/`:
-`Types.lean`, `Funs.lean`, `TypesExternal_Template.lean` and `FunsExternal_Template.lean`.
-Do not edit these files. After a change of the Rust code, compare the two template files with
-`TypesExternal.lean` and `FunsExternal.lean` and update the hand-written files.
+The script builds Charon and Aeneas from the pinned flake. It writes `Types.lean` and `Funs.lean`
+to `BlincsRef/`, and `TypesExternal_Template.lean` and `FunsExternal_Template.lean` to
+`templates/`. Do not edit these files. After a change of the Rust code, run the script, compare
+the two template files with `BlincsRef/TypesExternal.lean` and `BlincsRef/FunsExternal.lean`, and
+update the hand-written files. CI runs the script and fails if the committed files differ.
+
+Rules for Rust code that the script translates:
+
+- Use index loops (`for i in 0..n`). Aeneas has no model of `zip`, `enumerate` or `rev` on
+  mutable items.
+- Give a closure only shared captures. Use a step function for a loop with mutable state
+  (`merkle::treehash_step`).
+- Keep a mutable borrow out of an `Option` or a tuple.
+- Give a local a name that is different from each module name of the crate.
 
 The extraction uses these settings:
 
@@ -62,8 +72,8 @@ The extraction uses these settings:
 |---|---|---|
 | `BlincsRef/Types.lean` | generated | Type definitions |
 | `BlincsRef/Funs.lean` | generated | Function definitions |
-| `BlincsRef/TypesExternal_Template.lean` | generated | Declarations of the external types |
-| `BlincsRef/FunsExternal_Template.lean` | generated | Declarations of the external functions |
+| `templates/TypesExternal_Template.lean` | generated | Declarations of the external types |
+| `templates/FunsExternal_Template.lean` | generated | Declarations of the external functions |
 | `BlincsRef/TypesExternal.lean` | hand-written | Models of the external types |
 | `BlincsRef/FunsExternal.lean` | hand-written | Models of the external functions, the hash seam |
 | `BlincsRef/Proofs/Parse.lean` | hand-written | `digest::parse` against `Blincs.parse` |

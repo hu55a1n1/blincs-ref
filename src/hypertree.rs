@@ -1,4 +1,8 @@
 //! The three-layer hypertree with heights `[8, 8, 14]` (Section 3.4).
+//!
+//! This module is in the subset of Rust that Aeneas translates: index loops,
+//! and no closure with mutable state. Keep this form, because the Lean proofs
+//! in `lean-extracted/` are about the translation of this code.
 
 use crate::{
     hash::Bytes32,
@@ -12,7 +16,7 @@ use crate::{
 /// node `(height, address.leaf >> height)` of the subtree.
 ///
 /// Writes the WOTS-MT signature to `wots_signature`. Writes the
-/// authentication path nodes of the heights `1..=height` to `auth`.
+/// authentication path nodes of the heights `0..height` to `auth`.
 pub(crate) fn sign_subtree(
     sk_seed: &Bytes32,
     public_seed: &Bytes32,

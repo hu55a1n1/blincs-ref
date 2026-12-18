@@ -7,14 +7,14 @@ to the Rust source of this crate.
 
 | Link | Statement | Status | Location |
 |---|---|---|---|
-| 1 | Security: MU-SUF-CMA of the scheme over two arbitrary functions `H` and `D` | Proved | `blincs-paper/lean` |
+| 1 | Security reduction: MU-SUF-CMA of the scheme over two arbitrary functions `H` and `D` | Proved | `blincs-paper/lean` |
 | 2 | The byte-level Lean specification (Level 2) gives the vectors of the specification | 173 checks pass | `lean/`, `lake exe kat` |
 | 3 | Level 2 `keyGenInternal`, `signInternal` and `verify` are equal to the model of the security proof (Level 1) | Proved | `lean-security/` |
-| 4 | The security bound holds for Level 2, for a signer with or without a layer-2 cache, for the BLAKE3 primitives | Proved | `lean-security/`, `blincs_cache_capped_mu_suf_cma` |
+| 4 | The reduction bound of link 1 holds for Level 2, for a signer with or without a layer-2 cache, for the BLAKE3 primitives | Proved | `lean-security/`, `blincs_cache_capped_mu_suf_cma` |
 | 5 | `hazmat::verify`, `hazmat::sign` and `hazmat::keygen` of this crate are equal to Level 2 | Proved, with the hypothesis `HashRefines` | `lean-extracted/` |
 | 5a | `VerifyingKey`, `Signature`, `SigningKey`, `Layer2Cache` and `Layer2::new` are wrappers of the functions of link 5 | Proved | `lean-extracted/`, `Proofs/Api*.lean` |
 | 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`). For the three short functions: for inputs of at most 64 bytes and tweaks below `2^58` | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides | `src/hash.rs` |
-| 7 | The security bound holds for the Rust functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` | Proved, with the hypothesis `HashRefines` | `lean-chain/`, `rust_cache_capped_mu_suf_cma` |
+| 7 | The reduction bound of link 1 holds for the Rust functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` | Proved, with the hypothesis `HashRefines` | `lean-chain/`, `rust_cache_capped_mu_suf_cma` |
 | 8 | Tweak packing and selector parsing | Also proved for the Rust code with Kani | `src/proofs.rs` |
 
 Each Lean package builds with zero `sorry`. Each theorem of links 3, 4, 5, 5a and 7
@@ -85,6 +85,19 @@ cache relies on this check, as Table 5 of the specification permits.
 
 ## Limits of the claim
 
+- **Reduction.** The theorems of links 1, 4 and 7 are reduction inequalities.
+  The right side holds the terms `prfs` and `post` of the security proof. These
+  are the success probabilities of the PRF and hash-property games for the
+  primitives. Their size for BLAKE3 is an assumption. The parameters `n` and
+  `per` of the adversary class are free in the statements.
+- **Adversary view.** The adversary of the game gets the public keys and a
+  signing oracle with a new uniform `opt_rand` for each query. The bytes of a
+  layer-2 cache, the errors of a signer, and a repeated `opt_rand` are outside the game.
+- **Public key of `hazmat::sign`.** `hazmat::sign` takes a seed and a layer-2
+  slice. The theorem `hazmat.sign.spec` uses the public key `P || layer2[0]`,
+  and the self-check is against the root `layer2[0]`. Rule C1 is the check of
+  `SigningKey::with_layer2_cache`.
+
 - **Hash seam.** `HashRefines` is an assumption about the `blake3` crate and
   `src/hash.rs`. For `prf`, `thf32` and `thf16` it covers inputs of at most 64 bytes
   and tweaks below `2^58`. Each tweak of the crate is below `2^58`, and the tweak
@@ -97,7 +110,7 @@ cache relies on this check, as Table 5 of the specification permits.
   theorem of link 7 enters through the `hazmat` functions. The theorems about
   a random number generator take the bytes of the generator as given. The
   methods of the feature `getrandom` are outside the translation.
-- **Cache source.** The security bound covers a cache that key generation
+- **Cache source.** The reduction bound covers a cache that key generation
   made for the same seed. For a cache from a different source, rules C1 and C2
   and the self-check apply.
 - **Models.** The Lean models of `subtle`, `zeroize` and the `core` helpers

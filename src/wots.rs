@@ -1,4 +1,8 @@
 //! Fixed-type multinomial Winternitz one-time signatures, WOTS-MT (Section 3.3).
+//!
+//! This module is in the subset of Rust that Aeneas translates: index loops,
+//! and no closure with mutable state. Keep this form, because the Lean proofs
+//! in `lean-extracted/` are about the translation of this code.
 
 use crate::{
     hash::{Bytes32, prf, thf16},
@@ -125,6 +129,9 @@ pub(crate) fn public_key(sk_seed: &Bytes32, public_seed: &Bytes32, address: HtAd
 /// If `digits` is `Some`, the function also writes the signature of the
 /// digits to `signature` in the same pass. If `digits` is `None`, the
 /// function does not use `signature`.
+///
+/// With `Some`, `signature` must have 1,024 bytes. The two parameters are
+/// separate because Aeneas does not translate a mutable borrow in an `Option`.
 pub(crate) fn public_key_capture(
     sk_seed: &Bytes32,
     public_seed: &Bytes32,

@@ -6,8 +6,10 @@
 //!
 //! <div class="warning">
 //!
-//! Use [`SigningKey`] and [`VerifyingKey`] unless you make test vectors or
-//! build a different key store. These functions erase only their own buffers.
+//! Use [`SigningKey`] and [`VerifyingKey`] unless you make test vectors, do
+//! formal verification, or build a different key store. A different key store
+//! must give [`sign`] 32 new random bytes for each signature.
+//! These functions erase only their own buffers.
 //! You must keep the keypair seed secret and erase your copies of it.
 //!
 //! </div>
@@ -205,12 +207,16 @@ pub(crate) fn build_layer2(seed: &[u8; KEYPAIR_SEED_LEN], h_min: HMin, nodes: &m
 
 /// `Sign_internal`: signs the concatenation of `message` with the given randomizer `opt_rand`.
 ///
-/// `layer2` holds the layer-2 nodes of the key. Its root is the root of the verifying key.
+/// `layer2` holds the layer-2 nodes of the key. The function takes no
+/// verifying key: the public key of the signature is `P`, from `seed`, then
+/// the root of `layer2`. The self-check is against that root. The caller
+/// must know that the root of `layer2` is the root of the verifying key
+/// (rule C1). [`SigningKey`](crate::SigningKey) does this check.
 ///
 /// <div class="warning">
 ///
-/// Use this function only for test vectors. `opt_rand` must be 32 new
-/// random bytes for each signature. For other uses, sign with
+/// `opt_rand` must be 32 new random bytes for each signature. A fixed
+/// `opt_rand` is for test vectors only. For other uses, sign with
 /// [`RandomizedSigner`](signature::RandomizedSigner) or [`Signer`](signature::Signer).
 ///
 /// </div>

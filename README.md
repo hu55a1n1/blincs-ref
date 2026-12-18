@@ -97,15 +97,20 @@ The key types call these functions. Use the module for test vectors and for form
 - Control flow and memory indices depend only on public data. The final root
   comparison is constant-time ([`subtle`]).
 - Each new signature is verified before release. An error releases no signature bytes.
+  The check stops invalid signatures. [`SECURITY.md`] gives its limit for faults.
 - You must keep the limit of 10^9 signatures for each key. The crate does not count signatures.
 
 Refer to [`SECURITY.md`] for the limits of these properties.
 
 ## Formal verification
 
-The functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` are proved equal to an
-executable Lean specification, and the security bound of SLINCS-128 is proved for that
-specification. The proofs take one assumption: the module `hash` computes the BLAKE3 primitives.
+The functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` and the key types are proved
+equal to an executable Lean specification. The security reduction of SLINCS-128 is proved for
+that specification and for the three Rust functions. The reduction bounds the forgery
+probability by terms that are assumptions about the BLAKE3 primitives.
+
+The proofs about the Rust code take the hypothesis that the module `hash` computes the BLAKE3
+primitives. They also trust the tools and the Lean models of external crates.
 
 - `lean/`: the Lean specification, with a runner for the vectors of the specification.
 - `lean-extracted/`: the translation of the Rust code by Aeneas, and the equality proofs.

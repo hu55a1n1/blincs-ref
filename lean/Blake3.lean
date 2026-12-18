@@ -1,3 +1,7 @@
+-- Source: `c2sp/BLAKE3/Blake3.lean` of https://github.com/servil-software-factory/BLAKE3,
+-- commit `efe34a81b93132c9a216b909f19cb9defbebd3db`. That project lists the MIT license and the
+-- Apache License 2.0 among its licenses. The text below this note is an unchanged copy.
+-- The files `generate.py`, `check.py`, `Theorems.lean` and `Tests.lean` are in that repository.
 /-! # BLAKE3: the definitive specification, transcribed from `BLAKE3.md` (c2sp.org/BLAKE3)
 
 Where `BLAKE3.md` and this file differ, this file is definitive. Every definition here corresponds

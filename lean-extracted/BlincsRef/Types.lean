@@ -79,13 +79,13 @@ structure cache.Layer2Cache where
   nodes : alloc.vec.Vec (Array Std.U8 16#usize)
 
 /-- [blincs_ref::hazmat::HMin]
-    Source: 'src/hazmat.rs', lines 41:0-41:20
+    Source: 'src/hazmat.rs', lines 43:0-43:20
     Visibility: public -/
 @[reducible]
 def hazmat.HMin := Std.U8
 
 /-- [blincs_ref::hazmat::Layer2]
-    Source: 'src/hazmat.rs', lines 81:0-81:45
+    Source: 'src/hazmat.rs', lines 83:0-83:45
     Visibility: public -/
 @[reducible]
 def hazmat.Layer2 := Slice (Array Std.U8 16#usize)
@@ -118,26 +118,26 @@ def tweak.Tweak := Std.U64
 def digest.parse.closure := Array Std.U8 32#usize
 
 /-- [blincs_ref::fors::fold::{closure}]
-    Source: 'src/fors.rs', lines 13:34-13:77 -/
+    Source: 'src/fors.rs', lines 17:34-17:77 -/
 @[reducible]
 def fors.fold.closure := Std.U32
 
 /-- [blincs_ref::fors::sign::{closure}]
-    Source: 'src/fors.rs', lines 46:86-48:13 -/
+    Source: 'src/fors.rs', lines 50:86-52:13 -/
 def fors.sign.closure := Std.U32 × Std.U32
 
 /-- [blincs_ref::fors::root_from_signature::{closure}]
-    Source: 'src/fors.rs', lines 70:72-72:9 -/
+    Source: 'src/fors.rs', lines 74:72-76:9 -/
 def fors.root_from_signature.closure := Std.U32 × Std.U32
 
 /-- [blincs_ref::hazmat::LengthError]
-    Source: 'src/hazmat.rs', lines 118:0-118:23
+    Source: 'src/hazmat.rs', lines 120:0-120:23
     Visibility: public -/
 @[reducible]
 def hazmat.LengthError := Unit
 
 /-- [blincs_ref::hazmat::SignError]
-    Source: 'src/hazmat.rs', lines 131:0-136:1
+    Source: 'src/hazmat.rs', lines 133:0-138:1
     Visibility: public -/
 @[discriminant isize]
 inductive hazmat.SignError where
@@ -145,7 +145,7 @@ inductive hazmat.SignError where
 | SelfCheck : hazmat.SignError
 
 /-- [blincs_ref::hazmat::VerifyError]
-    Source: 'src/hazmat.rs', lines 151:0-151:23
+    Source: 'src/hazmat.rs', lines 153:0-153:23
     Visibility: public -/
 @[reducible]
 def hazmat.VerifyError := Unit
@@ -158,31 +158,31 @@ structure tweak.HtAddress where
   leaf : Std.U32
 
 /-- [blincs_ref::wots::fold::{closure}]
-    Source: 'src/wots.rs', lines 114:33-114:79 -/
+    Source: 'src/wots.rs', lines 118:33-118:79 -/
 @[reducible]
 def wots.fold.closure := tweak.HtAddress
 
 /-- [blincs_ref::wots::Digits]
-    Source: 'src/wots.rs', lines 15:0-15:44 -/
+    Source: 'src/wots.rs', lines 19:0-19:44 -/
 @[reducible]
 def wots.Digits := Array Std.U8 64#usize
 
 /-- [blincs_ref::hazmat::build_layer2::{closure}]
-    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+    Source: 'src/hazmat.rs', lines 199:89-201:9 -/
 @[reducible]
 def hazmat.build_layer2.closure := Unit
 
 /-- [blincs_ref::wots::unrank::{closure}]
-    Source: 'src/wots.rs', lines 68:60-68:71 -/
+    Source: 'src/wots.rs', lines 72:60-72:71 -/
 @[reducible]
 def wots.unrank.closure := Unit
 
 /-- [blincs_ref::hypertree::roots_from_signature::{closure}]
-    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
+    Source: 'src/hypertree.rs', lines 76:69-78:9 -/
 def hypertree.roots_from_signature.closure := Std.U32 × Std.U32
 
 /-- [blincs_ref::hypertree::sign_subtree::{closure}]
-    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+    Source: 'src/hypertree.rs', lines 42:85-44:9 -/
 def hypertree.sign_subtree.closure := Std.U32 × Std.U32
 
 /-- [blincs_ref::sig::Signature]
@@ -219,12 +219,12 @@ def signing_key.SigningKey.try_generate_from_rng.closure (R : Type _)
 Unit
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{closure}]
-    Source: 'src/signing_key.rs', lines 172:83-177:9 -/
+    Source: 'src/signing_key.rs', lines 174:83-179:9 -/
 @[reducible]
 def signing_key.SigningKey.sign_with.closure := signing_key.SigningKey
 
 /-- [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{closure}]
-    Source: 'src/signing_key.rs', lines 229:54-229:68 -/
+    Source: 'src/signing_key.rs', lines 231:54-231:68 -/
 @[reducible]
 def signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure
   (R : Type _) (Clause0_Clause0_Error : Type _) :=

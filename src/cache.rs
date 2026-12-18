@@ -27,9 +27,16 @@ impl Layer2Cache {
         Self { nodes: vec![[0; N]; h_min.node_count()] }
     }
 
-    /// Returns the nodes as the layer-2 input of the low-level signing function.
+    /// Returns the nodes as the layer-2 input of [`hazmat::sign`](crate::hazmat::sign).
+    #[cfg(feature = "hazmat")]
     #[must_use]
     pub fn as_layer2(&self) -> Layer2<'_> {
+        Layer2(&self.nodes)
+    }
+
+    /// Returns the nodes as the layer-2 input of the low-level signing function.
+    #[cfg(not(feature = "hazmat"))]
+    pub(crate) fn as_layer2(&self) -> Layer2<'_> {
         Layer2(&self.nodes)
     }
 

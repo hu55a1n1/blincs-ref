@@ -173,7 +173,7 @@ def params.TOP_HEIGHT : Result Std.U32 :=
   Array.index_usize params.HT_HEIGHTS 2#usize
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::HMin}::node_count]:
-    Source: 'src/hazmat.rs', lines 51:4-53:5
+    Source: 'src/hazmat.rs', lines 53:4-55:5
     Visibility: public -/
 def hazmat.HMin.node_count (self : hazmat.HMin) : Result Std.Usize := do
   let i ← params.TOP_HEIGHT
@@ -195,7 +195,7 @@ def cache.Layer2Cache.new
   ok { nodes := v }
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::as_layer2]:
-    Source: 'src/cache.rs', lines 32:4-34:5
+    Source: 'src/cache.rs', lines 33:4-35:5
     Visibility: public -/
 def cache.Layer2Cache.as_layer2
   (self : cache.Layer2Cache) : Result hazmat.Layer2 := do
@@ -203,7 +203,7 @@ def cache.Layer2Cache.as_layer2
   ok s
 
 /-- [blincs_ref::hazmat::slot]:
-    Source: 'src/hazmat.rs', lines 112:0-114:1 -/
+    Source: 'src/hazmat.rs', lines 114:0-116:1 -/
 def hazmat.slot (height : Std.U32) (index : Std.U32) : Result Std.Usize := do
   let i ← params.TOP_HEIGHT
   let i1 ← i - height
@@ -213,7 +213,7 @@ def hazmat.slot (height : Std.U32) (index : Std.U32) : Result Std.Usize := do
   i4 - 1#usize
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::h_min]:
-    Source: 'src/hazmat.rs', lines 100:4-102:5
+    Source: 'src/hazmat.rs', lines 102:4-104:5
     Visibility: public -/
 def hazmat.Layer2.h_min (self : hazmat.Layer2) : Result hazmat.HMin := do
   let i ← params.TOP_HEIGHT
@@ -226,7 +226,7 @@ def hazmat.Layer2.h_min (self : hazmat.Layer2) : Result hazmat.HMin := do
   ok i6
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::node]:
-    Source: 'src/hazmat.rs', lines 105:4-108:5 -/
+    Source: 'src/hazmat.rs', lines 107:4-110:5 -/
 def hazmat.Layer2.node
   (self : hazmat.Layer2) (height : Std.U32) (index : Std.U32) :
   Result (Array Std.U8 16#usize)
@@ -242,7 +242,7 @@ def hazmat.Layer2.node
   Slice.index_usize self i4
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::node]:
-    Source: 'src/cache.rs', lines 37:4-39:5 -/
+    Source: 'src/cache.rs', lines 44:4-46:5 -/
 def cache.Layer2Cache.node
   (self : cache.Layer2Cache) (height : Std.U32) (index : Std.U32) :
   Result (Array Std.U8 16#usize)
@@ -251,21 +251,21 @@ def cache.Layer2Cache.node
   hazmat.Layer2.node l height index
 
 /-- [blincs_ref::hazmat::{impl core::convert::From<blincs_ref::hazmat::HMin> for u8}::from]:
-    Source: 'src/hazmat.rs', lines 68:4-70:5
+    Source: 'src/hazmat.rs', lines 70:4-72:5
     Visibility: public -/
 def U8.Insts.CoreConvertFromHMin.from
   (h_min : hazmat.HMin) : Result Std.U8 := do
   ok h_min
 
 /-- Trait implementation: [blincs_ref::hazmat::{impl core::convert::From<blincs_ref::hazmat::HMin> for u8}]
-    Source: 'src/hazmat.rs', lines 67:0-71:1 -/
+    Source: 'src/hazmat.rs', lines 69:0-73:1 -/
 @[reducible]
 def U8.Insts.CoreConvertFromHMin : core.convert.From Std.U8 hazmat.HMin := {
   «from» := U8.Insts.CoreConvertFromHMin.from
 }
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::h_min]:
-    Source: 'src/cache.rs', lines 43:4-45:5
+    Source: 'src/cache.rs', lines 50:4-52:5
     Visibility: public -/
 def cache.Layer2Cache.h_min (self : cache.Layer2Cache) : Result Std.U8 := do
   let l ← cache.Layer2Cache.as_layer2 self
@@ -273,7 +273,7 @@ def cache.Layer2Cache.h_min (self : cache.Layer2Cache) : Result Std.U8 := do
   core.convert.IntoFrom.into U8.Insts.CoreConvertFromHMin h
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::as_bytes]:
-    Source: 'src/cache.rs', lines 49:4-51:5
+    Source: 'src/cache.rs', lines 56:4-58:5
     Visibility: public -/
 def cache.Layer2Cache.as_bytes
   (self : cache.Layer2Cache) : Result (Slice Std.U8) := do
@@ -281,7 +281,7 @@ def cache.Layer2Cache.as_bytes
   core.slice.SliceArray.as_flattened s
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::new]:
-    Source: 'src/hazmat.rs', lines 86:4-90:5
+    Source: 'src/hazmat.rs', lines 88:4-92:5
     Visibility: public -/
 def hazmat.Layer2.new
   (nodes : Slice (Array Std.U8 16#usize)) : Result (Option hazmat.Layer2) := do
@@ -304,7 +304,7 @@ def hazmat.Layer2.new
   core.bool.Bool.then_some b1 nodes
 
 /-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::from_bytes]:
-    Source: 'src/cache.rs', lines 60:4-68:5
+    Source: 'src/cache.rs', lines 67:4-75:5
     Visibility: public -/
 def cache.Layer2Cache.from_bytes
   (bytes : Slice Std.U8) :
@@ -329,7 +329,7 @@ def cache.Layer2Cache.from_bytes
   else ok (core.result.Result.Err error.Error.InvalidCache)
 
 /-- [blincs_ref::cache::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::cache::Layer2Cache}::try_from]:
-    Source: 'src/cache.rs', lines 74:4-76:5
+    Source: 'src/cache.rs', lines 81:4-83:5
     Visibility: public -/
 def cache.Layer2Cache.Insts.CoreConvertTryFromShared0SliceU8Error.try_from
   (bytes : Slice Std.U8) :
@@ -495,7 +495,7 @@ def signature.error.Error.Insts.CoreConvertFromError : core.convert.From
 }
 
 /-- [blincs_ref::merkle::quad_fold]: loop body 1:
-    Source: 'src/merkle.rs', lines 104:8-107:9 -/
+    Source: 'src/merkle.rs', lines 112:8-115:9 -/
 @[rust_loop_body]
 def merkle.quad_fold_loop0_loop0.body
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -523,7 +523,7 @@ def merkle.quad_fold_loop0_loop0.body
     ok (cont (iter1, s1))
 
 /-- [blincs_ref::merkle::quad_fold]: loop 1:
-    Source: 'src/merkle.rs', lines 104:8-107:9 -/
+    Source: 'src/merkle.rs', lines 112:8-115:9 -/
 @[rust_loop]
 def merkle.quad_fold_loop0_loop0
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -539,7 +539,7 @@ def merkle.quad_fold_loop0_loop0
     (iter, nodes)
 
 /-- [blincs_ref::merkle::quad_fold]: loop body 0:
-    Source: 'src/merkle.rs', lines 102:4-109:5 -/
+    Source: 'src/merkle.rs', lines 110:4-117:5 -/
 @[rust_loop_body]
 def merkle.quad_fold_loop0.body
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -560,7 +560,7 @@ def merkle.quad_fold_loop0.body
   else ok (done nodes)
 
 /-- [blincs_ref::merkle::quad_fold]: loop 0:
-    Source: 'src/merkle.rs', lines 102:4-109:5 -/
+    Source: 'src/merkle.rs', lines 110:4-117:5 -/
 @[rust_loop]
 def merkle.quad_fold_loop0
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -576,7 +576,7 @@ def merkle.quad_fold_loop0
     (nodes, len, level)
 
 /-- [blincs_ref::merkle::quad_fold]:
-    Source: 'src/merkle.rs', lines 94:0-111:1 -/
+    Source: 'src/merkle.rs', lines 102:0-119:1 -/
 def merkle.quad_fold
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
   T0 (Std.U32 × Std.U32) tweak.Tweak) (public_seed : Array Std.U8 32#usize)
@@ -615,7 +615,7 @@ def tweak.fors_quad
   tweak.Tweak.new 7#u64 i9
 
 /-- [blincs_ref::fors::fold::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::fold::{closure}<'_0, '_1, '_2>}::call]:
-    Source: 'src/fors.rs', lines 13:34-13:77 -/
+    Source: 'src/fors.rs', lines 17:34-17:77 -/
 def fors.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   (c : fors.fold.closure) (tupled_args : (Std.U32 × Std.U32)) :
   Result tweak.Tweak
@@ -624,7 +624,7 @@ def fors.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   tweak.fors_quad c level q
 
 /-- [blincs_ref::fors::fold::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::fold::{closure}<'_0, '_1, '_2>}::call_mut]:
-    Source: 'src/fors.rs', lines 13:34-13:77 -/
+    Source: 'src/fors.rs', lines 17:34-17:77 -/
 def fors.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   (state : fors.fold.closure) (args : (Std.U32 × Std.U32)) :
   Result (tweak.Tweak × fors.fold.closure)
@@ -634,7 +634,7 @@ def fors.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   ok (t, state)
 
 /-- [blincs_ref::fors::fold::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::fold::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'src/fors.rs', lines 13:34-13:77 -/
+    Source: 'src/fors.rs', lines 17:34-17:77 -/
 def fors.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   (c : fors.fold.closure) (p : (Std.U32 × Std.U32)) : Result tweak.Tweak := do
   let (t, _) ←
@@ -642,7 +642,7 @@ def fors.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   ok t
 
 /-- Trait implementation: [blincs_ref::fors::fold::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::fold::{closure}<'_0, '_1, '_2>}]
-    Source: 'src/fors.rs', lines 13:34-13:77 -/
+    Source: 'src/fors.rs', lines 17:34-17:77 -/
 @[reducible]
 def fors.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
   core.ops.function.FnOnce fors.fold.closure (Std.U32 × Std.U32) tweak.Tweak
@@ -652,7 +652,7 @@ def fors.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::fors::fold::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::fold::{closure}<'_0, '_1, '_2>}]
-    Source: 'src/fors.rs', lines 13:34-13:77 -/
+    Source: 'src/fors.rs', lines 17:34-17:77 -/
 @[reducible]
 def fors.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
   core.ops.function.FnMut fors.fold.closure (Std.U32 × Std.U32) tweak.Tweak
@@ -663,7 +663,7 @@ def fors.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::fors::fold::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::fold::{closure}<'_0, '_1, '_2>}]
-    Source: 'src/fors.rs', lines 13:34-13:77 -/
+    Source: 'src/fors.rs', lines 17:34-17:77 -/
 @[reducible]
 def fors.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
   core.ops.function.Fn fors.fold.closure (Std.U32 × Std.U32) tweak.Tweak := {
@@ -672,7 +672,7 @@ def fors.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
 }
 
 /-- [blincs_ref::fors::fold]:
-    Source: 'src/fors.rs', lines 12:0-14:1 -/
+    Source: 'src/fors.rs', lines 16:0-18:1 -/
 def fors.fold
   (public_seed : Array Std.U8 32#usize) (slot : Std.U32)
   (roots : Array (Array Std.U8 16#usize) 16#usize) :
@@ -742,7 +742,7 @@ def params.FORS_RECORD_LEN : Result Std.Usize := do
 @[global_simps, irreducible] def params.FORS_TREES : Std.Usize := 16#usize
 
 /-- [blincs_ref::merkle::is_sibling]:
-    Source: 'src/merkle.rs', lines 55:0-57:1 -/
+    Source: 'src/merkle.rs', lines 63:0-65:1 -/
 def merkle.is_sibling
   (leaf : Std.U32) (height : Std.U32) (index : Std.U32) : Result Bool := do
   let i ← leaf >>> height
@@ -750,7 +750,7 @@ def merkle.is_sibling
   ok (index = i1)
 
 /-- [blincs_ref::merkle::copy_auth]: loop body 0:
-    Source: 'src/merkle.rs', lines 47:4-51:5 -/
+    Source: 'src/merkle.rs', lines 55:4-59:5 -/
 @[rust_loop_body]
 def merkle.copy_auth_loop.body
   (pending : Array (Array Std.U8 16#usize) 15#usize) (leaf : Std.U32)
@@ -787,7 +787,7 @@ def merkle.copy_auth_loop.body
     else ok (cont (iter1, auth))
 
 /-- [blincs_ref::merkle::copy_auth]: loop 0:
-    Source: 'src/merkle.rs', lines 47:4-51:5 -/
+    Source: 'src/merkle.rs', lines 55:4-59:5 -/
 @[rust_loop]
 def merkle.copy_auth_loop
   (iter : core.ops.range.RangeInclusive Std.U32)
@@ -801,7 +801,7 @@ def merkle.copy_auth_loop
     (iter, auth)
 
 /-- [blincs_ref::merkle::copy_auth]:
-    Source: 'src/merkle.rs', lines 46:0-52:1 -/
+    Source: 'src/merkle.rs', lines 54:0-60:1 -/
 def merkle.copy_auth
   (pending : Array (Array Std.U8 16#usize) 15#usize) (top : Std.U32)
   (leaf : Std.U32) (target : Std.U32) (auth : Slice Std.U8) :
@@ -811,7 +811,7 @@ def merkle.copy_auth
   merkle.copy_auth_loop iter pending leaf target auth
 
 /-- [blincs_ref::merkle::treehash_step]: loop body 0:
-    Source: 'src/merkle.rs', lines 32:4-37:5 -/
+    Source: 'src/merkle.rs', lines 36:4-41:5 -/
 @[rust_loop_body]
 def merkle.treehash_step_loop.body
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -843,7 +843,7 @@ def merkle.treehash_step_loop.body
   else ok (done (pending, h, node))
 
 /-- [blincs_ref::merkle::treehash_step]: loop 0:
-    Source: 'src/merkle.rs', lines 32:4-37:5 -/
+    Source: 'src/merkle.rs', lines 36:4-41:5 -/
 @[rust_loop]
 def merkle.treehash_step_loop
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -860,7 +860,7 @@ def merkle.treehash_step_loop
     (pending, h, u, node)
 
 /-- [blincs_ref::merkle::treehash_step]:
-    Source: 'src/merkle.rs', lines 21:0-40:1 -/
+    Source: 'src/merkle.rs', lines 25:0-44:1 -/
 def merkle.treehash_step
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
   T0 (Std.U32 × Std.U32) tweak.Tweak) (public_seed : Array Std.U8 32#usize)
@@ -904,7 +904,7 @@ def tweak.fors_node
   tweak.Tweak.new 6#u64 i12
 
 /-- [blincs_ref::fors::sign::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::sign::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call]:
-    Source: 'src/fors.rs', lines 46:86-48:13 -/
+    Source: 'src/fors.rs', lines 50:86-52:13 -/
 def fors.sign.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   (c : fors.sign.closure) (tupled_args : (Std.U32 × Std.U32)) :
   Result tweak.Tweak
@@ -914,7 +914,7 @@ def fors.sign.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   tweak.fors_node i i1 h u
 
 /-- [blincs_ref::fors::sign::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::sign::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_mut]:
-    Source: 'src/fors.rs', lines 46:86-48:13 -/
+    Source: 'src/fors.rs', lines 50:86-52:13 -/
 def fors.sign.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   (state : fors.sign.closure) (args : (Std.U32 × Std.U32)) :
   Result (tweak.Tweak × fors.sign.closure)
@@ -924,7 +924,7 @@ def fors.sign.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   ok (t, state)
 
 /-- [blincs_ref::fors::sign::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::sign::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_once]:
-    Source: 'src/fors.rs', lines 46:86-48:13 -/
+    Source: 'src/fors.rs', lines 50:86-52:13 -/
 def fors.sign.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   (c : fors.sign.closure) (p : (Std.U32 × Std.U32)) : Result tweak.Tweak := do
   let (t, _) ←
@@ -932,7 +932,7 @@ def fors.sign.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   ok t
 
 /-- Trait implementation: [blincs_ref::fors::sign::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::sign::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
-    Source: 'src/fors.rs', lines 46:86-48:13 -/
+    Source: 'src/fors.rs', lines 50:86-52:13 -/
 @[reducible]
 def fors.sign.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
   core.ops.function.FnOnce fors.sign.closure (Std.U32 × Std.U32) tweak.Tweak
@@ -942,7 +942,7 @@ def fors.sign.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::fors::sign::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::sign::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
-    Source: 'src/fors.rs', lines 46:86-48:13 -/
+    Source: 'src/fors.rs', lines 50:86-52:13 -/
 @[reducible]
 def fors.sign.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
   core.ops.function.FnMut fors.sign.closure (Std.U32 × Std.U32) tweak.Tweak
@@ -953,7 +953,7 @@ def fors.sign.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::fors::sign::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::sign::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
-    Source: 'src/fors.rs', lines 46:86-48:13 -/
+    Source: 'src/fors.rs', lines 50:86-52:13 -/
 @[reducible]
 def fors.sign.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
   core.ops.function.Fn fors.sign.closure (Std.U32 × Std.U32) tweak.Tweak := {
@@ -962,7 +962,7 @@ def fors.sign.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
 }
 
 /-- [blincs_ref::fors::sign]: loop body 1:
-    Source: 'src/fors.rs', lines 36:8-50:9 -/
+    Source: 'src/fors.rs', lines 40:8-54:9 -/
 @[rust_loop_body]
 def fors.sign_loop0_loop0.body
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
@@ -1025,7 +1025,7 @@ def fors.sign_loop0_loop0.body
     ok (cont (iter2, secret_out1, auth1, pair_secrets1, pending1))
 
 /-- [blincs_ref::fors::sign]: loop 1:
-    Source: 'src/fors.rs', lines 36:8-50:9 -/
+    Source: 'src/fors.rs', lines 40:8-54:9 -/
 @[rust_loop]
 def fors.sign_loop0_loop0
   (iter : core.ops.range.Range Std.U32) (sk_seed : Array Std.U8 32#usize)
@@ -1043,7 +1043,7 @@ def fors.sign_loop0_loop0
     (iter, secret_out, auth, pair_secrets, pending)
 
 /-- [blincs_ref::fors::sign]: loop body 0:
-    Source: 'src/fors.rs', lines 29:4-52:5 -/
+    Source: 'src/fors.rs', lines 33:4-56:5 -/
 @[rust_loop_body]
 def fors.sign_loop0.body
   (i : Std.Usize) (sk_seed : Array Std.U8 32#usize)
@@ -1088,7 +1088,7 @@ def fors.sign_loop0.body
     ok (cont (iter1, records1, a3))
 
 /-- [blincs_ref::fors::sign]: loop 0:
-    Source: 'src/fors.rs', lines 29:4-52:5 -/
+    Source: 'src/fors.rs', lines 33:4-56:5 -/
 @[rust_loop]
 def fors.sign_loop0
   (i : Std.Usize) (iter : core.ops.range.Range Std.Usize)
@@ -1103,7 +1103,7 @@ def fors.sign_loop0
     (iter, records, roots)
 
 /-- [blincs_ref::fors::sign]:
-    Source: 'src/fors.rs', lines 20:0-54:1 -/
+    Source: 'src/fors.rs', lines 24:0-58:1 -/
 def fors.sign
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
   (selectors : digest.Selectors) (records : Slice Std.U8) :
@@ -1124,7 +1124,7 @@ def fors.sign
   ok (a1, records1)
 
 /-- [blincs_ref::merkle::root_from_path]: loop body 0:
-    Source: 'src/merkle.rs', lines 73:4-86:5 -/
+    Source: 'src/merkle.rs', lines 81:4-94:5 -/
 @[rust_loop_body]
 def merkle.root_from_path_loop.body
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -1179,7 +1179,7 @@ def merkle.root_from_path_loop.body
     ok (cont (iter1, node1, index1))
 
 /-- [blincs_ref::merkle::root_from_path]: loop 0:
-    Source: 'src/merkle.rs', lines 73:4-86:5 -/
+    Source: 'src/merkle.rs', lines 81:4-94:5 -/
 @[rust_loop]
 def merkle.root_from_path_loop
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -1195,7 +1195,7 @@ def merkle.root_from_path_loop
     (iter, node, index)
 
 /-- [blincs_ref::merkle::root_from_path]:
-    Source: 'src/merkle.rs', lines 64:0-88:1 -/
+    Source: 'src/merkle.rs', lines 72:0-96:1 -/
 def merkle.root_from_path
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
   T0 (Std.U32 × Std.U32) tweak.Tweak) (public_seed : Array Std.U8 32#usize)
@@ -1212,7 +1212,7 @@ def merkle.root_from_path
     { start := 0#usize, «end» := i2 } public_seed node index auth tweak
 
 /-- [blincs_ref::fors::root_from_signature::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::root_from_signature::{closure}<'_0, '_1, '_2, '_3, '_4>}::call]:
-    Source: 'src/fors.rs', lines 70:72-72:9 -/
+    Source: 'src/fors.rs', lines 74:72-76:9 -/
 def
   fors.root_from_signature.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   (c : fors.root_from_signature.closure) (tupled_args : (Std.U32 × Std.U32)) :
@@ -1223,7 +1223,7 @@ def
   tweak.fors_node i i1 h u
 
 /-- [blincs_ref::fors::root_from_signature::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::root_from_signature::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_mut]:
-    Source: 'src/fors.rs', lines 70:72-72:9 -/
+    Source: 'src/fors.rs', lines 74:72-76:9 -/
 def
   fors.root_from_signature.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   (state : fors.root_from_signature.closure) (args : (Std.U32 × Std.U32)) :
@@ -1235,7 +1235,7 @@ def
   ok (t, state)
 
 /-- [blincs_ref::fors::root_from_signature::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::root_from_signature::{closure}<'_0, '_1, '_2, '_3, '_4>}::call_once]:
-    Source: 'src/fors.rs', lines 70:72-72:9 -/
+    Source: 'src/fors.rs', lines 74:72-76:9 -/
 def
   fors.root_from_signature.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   (c : fors.root_from_signature.closure) (p : (Std.U32 × Std.U32)) :
@@ -1247,7 +1247,7 @@ def
   ok t
 
 /-- Trait implementation: [blincs_ref::fors::root_from_signature::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::root_from_signature::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'src/fors.rs', lines 70:72-72:9 -/
+    Source: 'src/fors.rs', lines 74:72-76:9 -/
 @[reducible]
 def fors.root_from_signature.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak
   : core.ops.function.FnOnce fors.root_from_signature.closure (Std.U32 ×
@@ -1257,7 +1257,7 @@ def fors.root_from_signature.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak
 }
 
 /-- Trait implementation: [blincs_ref::fors::root_from_signature::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::root_from_signature::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'src/fors.rs', lines 70:72-72:9 -/
+    Source: 'src/fors.rs', lines 74:72-76:9 -/
 @[reducible]
 def fors.root_from_signature.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak
   : core.ops.function.FnMut fors.root_from_signature.closure (Std.U32 ×
@@ -1269,7 +1269,7 @@ def fors.root_from_signature.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak
 }
 
 /-- Trait implementation: [blincs_ref::fors::root_from_signature::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::root_from_signature::{closure}<'_0, '_1, '_2, '_3, '_4>}]
-    Source: 'src/fors.rs', lines 70:72-72:9 -/
+    Source: 'src/fors.rs', lines 74:72-76:9 -/
 @[reducible]
 def fors.root_from_signature.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
   core.ops.function.Fn fors.root_from_signature.closure (Std.U32 × Std.U32)
@@ -1281,7 +1281,7 @@ def fors.root_from_signature.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
 }
 
 /-- [blincs_ref::fors::root_from_signature]: loop body 0:
-    Source: 'src/fors.rs', lines 65:4-73:5 -/
+    Source: 'src/fors.rs', lines 69:4-77:5 -/
 @[rust_loop_body]
 def fors.root_from_signature_loop.body
   (i : Std.Usize) (public_seed : Array Std.U8 32#usize)
@@ -1316,7 +1316,7 @@ def fors.root_from_signature_loop.body
     ok (cont (iter1, a2))
 
 /-- [blincs_ref::fors::root_from_signature]: loop 0:
-    Source: 'src/fors.rs', lines 65:4-73:5 -/
+    Source: 'src/fors.rs', lines 69:4-77:5 -/
 @[rust_loop]
 def fors.root_from_signature_loop
   (i : Std.Usize) (iter : core.ops.range.Range Std.Usize)
@@ -1331,7 +1331,7 @@ def fors.root_from_signature_loop
     (iter, roots)
 
 /-- [blincs_ref::fors::root_from_signature]:
-    Source: 'src/fors.rs', lines 57:0-75:1 -/
+    Source: 'src/fors.rs', lines 61:0-79:1 -/
 def fors.root_from_signature
   (public_seed : Array Std.U8 32#usize) (selectors : digest.Selectors)
   (records : Slice Std.U8) :
@@ -1353,35 +1353,35 @@ def fors.root_from_signature
   ok a1
 
 /-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::HMin}::clone]:
-    Source: 'src/hazmat.rs', lines 40:9-40:14
+    Source: 'src/hazmat.rs', lines 42:9-42:14
     Visibility: public -/
 def hazmat.HMin.Insts.CoreCloneClone.clone
   (self : hazmat.HMin) : Result hazmat.HMin := do
   ok self
 
 /-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::HMin> for blincs_ref::hazmat::HMin}::eq]:
-    Source: 'src/hazmat.rs', lines 40:29-40:38
+    Source: 'src/hazmat.rs', lines 42:29-42:38
     Visibility: public -/
 def hazmat.HMin.Insts.CoreCmpPartialEqHMin.eq
   (self : hazmat.HMin) (other : hazmat.HMin) : Result Bool := do
   ok (self = other)
 
 /-- [blincs_ref::hazmat::{impl core::cmp::Eq for blincs_ref::hazmat::HMin}::assert_fields_are_eq]:
-    Source: 'src/hazmat.rs', lines 40:40-40:42
+    Source: 'src/hazmat.rs', lines 42:40-42:42
     Visibility: public -/
 def hazmat.HMin.Insts.CoreCmpEq.assert_fields_are_eq
   (self : hazmat.HMin) : Result Unit := do
   ok ()
 
 /-- [blincs_ref::hazmat::{impl core::cmp::Ord for blincs_ref::hazmat::HMin}::cmp]:
-    Source: 'src/hazmat.rs', lines 40:56-40:59
+    Source: 'src/hazmat.rs', lines 42:56-42:59
     Visibility: public -/
 def hazmat.HMin.Insts.CoreCmpOrd.cmp
   (self : hazmat.HMin) (other : hazmat.HMin) : Result Ordering := do
   ok (core.cmp.impls.OrdU8.cmp self other)
 
 /-- [blincs_ref::hazmat::{impl core::cmp::PartialOrd<blincs_ref::hazmat::HMin> for blincs_ref::hazmat::HMin}::partial_cmp]:
-    Source: 'src/hazmat.rs', lines 40:44-40:54
+    Source: 'src/hazmat.rs', lines 42:44-42:54
     Visibility: public -/
 def hazmat.HMin.Insts.CoreCmpPartialOrdHMin.partial_cmp
   (self : hazmat.HMin) (other : hazmat.HMin) : Result (Option Ordering) := do
@@ -1389,17 +1389,17 @@ def hazmat.HMin.Insts.CoreCmpPartialOrdHMin.partial_cmp
   ok (some o)
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::HMin}::MIN]
-    Source: 'src/hazmat.rs', lines 45:4-45:34
+    Source: 'src/hazmat.rs', lines 47:4-47:34
     Visibility: public -/
 @[global_simps, irreducible] def hazmat.HMin.MIN : hazmat.HMin := 0#u8
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::HMin}::MAX]
-    Source: 'src/hazmat.rs', lines 47:4-47:35
+    Source: 'src/hazmat.rs', lines 49:4-49:35
     Visibility: public -/
 @[global_simps, irreducible] def hazmat.HMin.MAX : hazmat.HMin := 14#u8
 
 /-- [blincs_ref::hazmat::_]
-    Source: 'src/hazmat.rs', lines 56:0-56:56 -/
+    Source: 'src/hazmat.rs', lines 58:0-58:56 -/
 @[global_simps, irreducible]
 def hazmat._ : Result Unit :=
   do
@@ -1409,7 +1409,7 @@ def hazmat._ : Result Unit :=
   massert (i1 = i2)
 
 /-- [blincs_ref::hazmat::{impl core::convert::TryFrom<u8, blincs_ref::error::Error> for blincs_ref::hazmat::HMin}::try_from]:
-    Source: 'src/hazmat.rs', lines 62:4-64:5
+    Source: 'src/hazmat.rs', lines 64:4-66:5
     Visibility: public -/
 def hazmat.HMin.Insts.CoreConvertTryFromU8Error.try_from
   (h_min : Std.U8) : Result (core.result.Result hazmat.HMin error.Error) := do
@@ -1419,42 +1419,42 @@ def hazmat.HMin.Insts.CoreConvertTryFromU8Error.try_from
   else ok (core.result.Result.Err error.Error.InvalidCache)
 
 /-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::Layer2<'a>}::clone]:
-    Source: 'src/hazmat.rs', lines 80:9-80:14
+    Source: 'src/hazmat.rs', lines 82:9-82:14
     Visibility: public -/
 def hazmat.Layer2.Insts.CoreCloneClone.clone
   (self : hazmat.Layer2) : Result hazmat.Layer2 := do
   ok self
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::root]:
-    Source: 'src/hazmat.rs', lines 94:4-96:5
+    Source: 'src/hazmat.rs', lines 96:4-98:5
     Visibility: public -/
 def hazmat.Layer2.root
   (self : hazmat.Layer2) : Result (Array Std.U8 16#usize) := do
   Slice.index_usize self 0#usize
 
 /-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::LengthError}::clone]:
-    Source: 'src/hazmat.rs', lines 117:9-117:14
+    Source: 'src/hazmat.rs', lines 119:9-119:14
     Visibility: public -/
 def hazmat.LengthError.Insts.CoreCloneClone.clone
   (self : hazmat.LengthError) : Result hazmat.LengthError := do
   ok self
 
 /-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::LengthError> for blincs_ref::hazmat::LengthError}::eq]:
-    Source: 'src/hazmat.rs', lines 117:29-117:38
+    Source: 'src/hazmat.rs', lines 119:29-119:38
     Visibility: public -/
 def hazmat.LengthError.Insts.CoreCmpPartialEqLengthError.eq
   (self : hazmat.LengthError) (other : hazmat.LengthError) : Result Bool := do
   ok true
 
 /-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::SignError}::clone]:
-    Source: 'src/hazmat.rs', lines 129:9-129:14
+    Source: 'src/hazmat.rs', lines 131:9-131:14
     Visibility: public -/
 def hazmat.SignError.Insts.CoreCloneClone.clone
   (self : hazmat.SignError) : Result hazmat.SignError := do
   ok self
 
 /-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::SignError> for blincs_ref::hazmat::SignError}::eq]:
-    Source: 'src/hazmat.rs', lines 129:29-129:38
+    Source: 'src/hazmat.rs', lines 131:29-131:38
     Visibility: public -/
 def hazmat.SignError.Insts.CoreCmpPartialEqSignError.eq
   (self : hazmat.SignError) (other : hazmat.SignError) : Result Bool := do
@@ -1463,21 +1463,21 @@ def hazmat.SignError.Insts.CoreCmpPartialEqSignError.eq
   ok (self1 = other1)
 
 /-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::VerifyError}::clone]:
-    Source: 'src/hazmat.rs', lines 150:9-150:14
+    Source: 'src/hazmat.rs', lines 152:9-152:14
     Visibility: public -/
 def hazmat.VerifyError.Insts.CoreCloneClone.clone
   (self : hazmat.VerifyError) : Result hazmat.VerifyError := do
   ok self
 
 /-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::VerifyError> for blincs_ref::hazmat::VerifyError}::eq]:
-    Source: 'src/hazmat.rs', lines 150:29-150:38
+    Source: 'src/hazmat.rs', lines 152:29-152:38
     Visibility: public -/
 def hazmat.VerifyError.Insts.CoreCmpPartialEqVerifyError.eq
   (self : hazmat.VerifyError) (other : hazmat.VerifyError) : Result Bool := do
   ok true
 
 /-- [blincs_ref::hazmat::split_seed]:
-    Source: 'src/hazmat.rs', lines 162:0-165:1 -/
+    Source: 'src/hazmat.rs', lines 164:0-167:1 -/
 def hazmat.split_seed
   (seed : Array Std.U8 64#usize) :
   Result ((Array Std.U8 32#usize) × (Array Std.U8 32#usize))
@@ -1527,7 +1527,7 @@ def tweak.wots_quad
   tweak.Tweak.new 10#u64 i7
 
 /-- [blincs_ref::wots::fold::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::wots::fold::{closure}<'_0, '_1, '_2>}::call]:
-    Source: 'src/wots.rs', lines 114:33-114:79 -/
+    Source: 'src/wots.rs', lines 118:33-118:79 -/
 def wots.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   (c : wots.fold.closure) (tupled_args : (Std.U32 × Std.U32)) :
   Result tweak.Tweak
@@ -1536,7 +1536,7 @@ def wots.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   tweak.wots_quad c level q
 
 /-- [blincs_ref::wots::fold::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::wots::fold::{closure}<'_0, '_1, '_2>}::call_mut]:
-    Source: 'src/wots.rs', lines 114:33-114:79 -/
+    Source: 'src/wots.rs', lines 118:33-118:79 -/
 def wots.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   (state : wots.fold.closure) (args : (Std.U32 × Std.U32)) :
   Result (tweak.Tweak × wots.fold.closure)
@@ -1546,7 +1546,7 @@ def wots.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   ok (t, state)
 
 /-- [blincs_ref::wots::fold::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::wots::fold::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'src/wots.rs', lines 114:33-114:79 -/
+    Source: 'src/wots.rs', lines 118:33-118:79 -/
 def wots.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   (c : wots.fold.closure) (p : (Std.U32 × Std.U32)) : Result tweak.Tweak := do
   let (t, _) ←
@@ -1554,7 +1554,7 @@ def wots.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   ok t
 
 /-- Trait implementation: [blincs_ref::wots::fold::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::wots::fold::{closure}<'_0, '_1, '_2>}]
-    Source: 'src/wots.rs', lines 114:33-114:79 -/
+    Source: 'src/wots.rs', lines 118:33-118:79 -/
 @[reducible]
 def wots.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
   core.ops.function.FnOnce wots.fold.closure (Std.U32 × Std.U32) tweak.Tweak
@@ -1564,7 +1564,7 @@ def wots.fold.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::wots::fold::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::wots::fold::{closure}<'_0, '_1, '_2>}]
-    Source: 'src/wots.rs', lines 114:33-114:79 -/
+    Source: 'src/wots.rs', lines 118:33-118:79 -/
 @[reducible]
 def wots.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
   core.ops.function.FnMut wots.fold.closure (Std.U32 × Std.U32) tweak.Tweak
@@ -1575,7 +1575,7 @@ def wots.fold.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::wots::fold::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::wots::fold::{closure}<'_0, '_1, '_2>}]
-    Source: 'src/wots.rs', lines 114:33-114:79 -/
+    Source: 'src/wots.rs', lines 118:33-118:79 -/
 @[reducible]
 def wots.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
   core.ops.function.Fn wots.fold.closure (Std.U32 × Std.U32) tweak.Tweak := {
@@ -1584,7 +1584,7 @@ def wots.fold.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
 }
 
 /-- [blincs_ref::wots::fold]:
-    Source: 'src/wots.rs', lines 113:0-115:1 -/
+    Source: 'src/wots.rs', lines 117:0-119:1 -/
 def wots.fold
   (public_seed : Array Std.U8 32#usize)
   (ends : Array (Array Std.U8 16#usize) 64#usize) (address : tweak.HtAddress) :
@@ -1598,7 +1598,7 @@ def wots.fold
   ok (a, ends1)
 
 /-- [blincs_ref::wots::chain_start]:
-    Source: 'src/wots.rs', lines 106:0-110:1 -/
+    Source: 'src/wots.rs', lines 110:0-114:1 -/
 def wots.chain_start
   (secrets : Array Std.U8 32#usize) (r : Std.Usize) :
   Result (Array Std.U8 16#usize)
@@ -1632,7 +1632,7 @@ def tweak.wots_chain
   tweak.Tweak.new 9#u64 i5
 
 /-- [blincs_ref::wots::chain_step]:
-    Source: 'src/wots.rs', lines 92:0-101:1 -/
+    Source: 'src/wots.rs', lines 96:0-105:1 -/
 def wots.chain_step
   (public_seed : Array Std.U8 32#usize) (node : Array Std.U8 16#usize)
   (address : tweak.HtAddress) (chain : Std.Usize) (step : Std.U8) :
@@ -1663,7 +1663,7 @@ def tweak.wots_prf
 @[global_simps, irreducible] def params.WOTS_CHAINS : Std.Usize := 64#usize
 
 /-- [blincs_ref::wots::public_key_capture]: loop body 2:
-    Source: 'src/wots.rs', lines 141:12-150:13 -/
+    Source: 'src/wots.rs', lines 148:12-157:13 -/
 @[rust_loop_body]
 def wots.public_key_capture_loop0_loop0_loop0.body
   (public_seed : Array Std.U8 32#usize) (address : tweak.HtAddress)
@@ -1711,7 +1711,7 @@ def wots.public_key_capture_loop0_loop0_loop0.body
     else ok (cont (iter2, digits1, signature1, node))
 
 /-- [blincs_ref::wots::public_key_capture]: loop 2:
-    Source: 'src/wots.rs', lines 141:12-150:13 -/
+    Source: 'src/wots.rs', lines 148:12-157:13 -/
 @[rust_loop]
 def wots.public_key_capture_loop0_loop0_loop0
   (iter : core.ops.range.RangeInclusive Std.U8)
@@ -1727,7 +1727,7 @@ def wots.public_key_capture_loop0_loop0_loop0
     (iter, digits, signature, node)
 
 /-- [blincs_ref::wots::public_key_capture]: loop body 1:
-    Source: 'src/wots.rs', lines 138:8-152:9 -/
+    Source: 'src/wots.rs', lines 145:8-159:9 -/
 @[rust_loop_body]
 def wots.public_key_capture_loop0_loop0.body
   (public_seed : Array Std.U8 32#usize) (address : tweak.HtAddress)
@@ -1759,7 +1759,7 @@ def wots.public_key_capture_loop0_loop0.body
     ok (cont (iter1, digits1, signature1, a1))
 
 /-- [blincs_ref::wots::public_key_capture]: loop 1:
-    Source: 'src/wots.rs', lines 138:8-152:9 -/
+    Source: 'src/wots.rs', lines 145:8-159:9 -/
 @[rust_loop]
 def wots.public_key_capture_loop0_loop0
   (iter : core.ops.range.Range Std.Usize) (public_seed : Array Std.U8 32#usize)
@@ -1776,7 +1776,7 @@ def wots.public_key_capture_loop0_loop0
     (iter, digits, signature, ends)
 
 /-- [blincs_ref::wots::public_key_capture]: loop body 0:
-    Source: 'src/wots.rs', lines 136:4-153:5 -/
+    Source: 'src/wots.rs', lines 143:4-160:5 -/
 @[rust_loop_body]
 def wots.public_key_capture_loop0.body
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
@@ -1803,7 +1803,7 @@ def wots.public_key_capture_loop0.body
     ok (cont (iter1, digits1, signature1, ends1))
 
 /-- [blincs_ref::wots::public_key_capture]: loop 0:
-    Source: 'src/wots.rs', lines 136:4-153:5 -/
+    Source: 'src/wots.rs', lines 143:4-160:5 -/
 @[rust_loop]
 def wots.public_key_capture_loop0
   (iter : core.ops.range.Range Std.Usize) (sk_seed : Array Std.U8 32#usize)
@@ -1819,7 +1819,7 @@ def wots.public_key_capture_loop0
     (iter, digits, signature, ends)
 
 /-- [blincs_ref::wots::public_key_capture]:
-    Source: 'src/wots.rs', lines 128:0-155:1 -/
+    Source: 'src/wots.rs', lines 135:0-162:1 -/
 def wots.public_key_capture
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
   (address : tweak.HtAddress) (digits : Option wots.Digits)
@@ -1836,7 +1836,7 @@ def wots.public_key_capture
   ok (a1, signature1)
 
 /-- [blincs_ref::wots::public_key]:
-    Source: 'src/wots.rs', lines 118:0-121:1 -/
+    Source: 'src/wots.rs', lines 122:0-125:1 -/
 def wots.public_key
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
   (address : tweak.HtAddress) :
@@ -1873,7 +1873,7 @@ def tweak.ht_node
   tweak.Tweak.new 11#u64 i12
 
 /-- [blincs_ref::hazmat::build_layer2::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hazmat::build_layer2::{closure}<'_0, '_1>}::call]:
-    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+    Source: 'src/hazmat.rs', lines 199:89-201:9 -/
 def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   (c : hazmat.build_layer2.closure) (tupled_args : (Std.U32 × Std.U32)) :
   Result tweak.Tweak
@@ -1882,7 +1882,7 @@ def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   tweak.ht_node 2#u32 0#u32 h u
 
 /-- [blincs_ref::hazmat::build_layer2::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hazmat::build_layer2::{closure}<'_0, '_1>}::call_mut]:
-    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+    Source: 'src/hazmat.rs', lines 199:89-201:9 -/
 def
   hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   (state : hazmat.build_layer2.closure) (args : (Std.U32 × Std.U32)) :
@@ -1894,7 +1894,7 @@ def
   ok (t, ())
 
 /-- [blincs_ref::hazmat::build_layer2::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hazmat::build_layer2::{closure}<'_0, '_1>}::call_once]:
-    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+    Source: 'src/hazmat.rs', lines 199:89-201:9 -/
 def
   hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   (c : hazmat.build_layer2.closure) (p : (Std.U32 × Std.U32)) :
@@ -1906,7 +1906,7 @@ def
   ok t
 
 /-- Trait implementation: [blincs_ref::hazmat::build_layer2::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hazmat::build_layer2::{closure}<'_0, '_1>}]
-    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+    Source: 'src/hazmat.rs', lines 199:89-201:9 -/
 @[reducible]
 def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
   core.ops.function.FnOnce hazmat.build_layer2.closure (Std.U32 × Std.U32)
@@ -1916,7 +1916,7 @@ def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::hazmat::build_layer2::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hazmat::build_layer2::{closure}<'_0, '_1>}]
-    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+    Source: 'src/hazmat.rs', lines 199:89-201:9 -/
 @[reducible]
 def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
   core.ops.function.FnMut hazmat.build_layer2.closure (Std.U32 × Std.U32)
@@ -1928,7 +1928,7 @@ def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::hazmat::build_layer2::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hazmat::build_layer2::{closure}<'_0, '_1>}]
-    Source: 'src/hazmat.rs', lines 197:89-199:9 -/
+    Source: 'src/hazmat.rs', lines 199:89-201:9 -/
 @[reducible]
 def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
   core.ops.function.Fn hazmat.build_layer2.closure (Std.U32 × Std.U32)
@@ -1940,7 +1940,7 @@ def hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
 }
 
 /-- [blincs_ref::hazmat::build_layer2]: loop body 1:
-    Source: 'src/hazmat.rs', lines 200:8-202:9 -/
+    Source: 'src/hazmat.rs', lines 202:8-204:9 -/
 @[rust_loop_body]
 def hazmat.build_layer2_loop0_loop0.body
   (pending : Array (Array Std.U8 16#usize) 15#usize) (leaf : Std.U32)
@@ -1963,7 +1963,7 @@ def hazmat.build_layer2_loop0_loop0.body
     ok (cont (iter1, s))
 
 /-- [blincs_ref::hazmat::build_layer2]: loop 1:
-    Source: 'src/hazmat.rs', lines 200:8-202:9 -/
+    Source: 'src/hazmat.rs', lines 202:8-204:9 -/
 @[rust_loop]
 def hazmat.build_layer2_loop0_loop0
   (iter : core.ops.range.RangeInclusive Std.U32)
@@ -1977,7 +1977,7 @@ def hazmat.build_layer2_loop0_loop0
     (iter, nodes)
 
 /-- [blincs_ref::hazmat::build_layer2]: loop body 0:
-    Source: 'src/hazmat.rs', lines 194:4-203:5 -/
+    Source: 'src/hazmat.rs', lines 196:4-205:5 -/
 @[rust_loop_body]
 def hazmat.build_layer2_loop0.body
   (i : Std.U32) (sk_seed : Array Std.U8 32#usize)
@@ -2006,7 +2006,7 @@ def hazmat.build_layer2_loop0.body
     ok (cont (iter1, h_min, nodes1, pending1))
 
 /-- [blincs_ref::hazmat::build_layer2]: loop 0:
-    Source: 'src/hazmat.rs', lines 194:4-203:5 -/
+    Source: 'src/hazmat.rs', lines 196:4-205:5 -/
 @[rust_loop]
 def hazmat.build_layer2_loop0
   (i : Std.U32) (iter : core.ops.range.Range Std.U32) (h_min : hazmat.HMin)
@@ -2021,7 +2021,7 @@ def hazmat.build_layer2_loop0
     (iter, h_min, nodes, pending)
 
 /-- [blincs_ref::hazmat::build_layer2]:
-    Source: 'src/hazmat.rs', lines 190:0-204:1 -/
+    Source: 'src/hazmat.rs', lines 192:0-206:1 -/
 def hazmat.build_layer2
   (seed : Array Std.U8 64#usize) (h_min : hazmat.HMin)
   (nodes : Slice (Array Std.U8 16#usize)) :
@@ -2039,7 +2039,7 @@ def hazmat.build_layer2
     sk_seed public_seed pending
 
 /-- [blincs_ref::hazmat::keygen]:
-    Source: 'src/hazmat.rs', lines 177:0-187:1
+    Source: 'src/hazmat.rs', lines 179:0-189:1
     Visibility: public -/
 def hazmat.keygen
   (seed : Array Std.U8 64#usize) (h_min : hazmat.HMin)
@@ -2083,7 +2083,7 @@ def params.HT_OFFSET : Result Std.Usize := do
 def params.WOTS_SIG_LEN : Result Std.Usize := params.N * params.WOTS_CHAINS
 
 /-- [blincs_ref::wots::public_key_from_signature]: loop body 1:
-    Source: 'src/wots.rs', lines 190:8-192:9 -/
+    Source: 'src/wots.rs', lines 197:8-199:9 -/
 @[rust_loop_body]
 def wots.public_key_from_signature_loop0_loop0.body
   (public_seed : Array Std.U8 32#usize) (address : tweak.HtAddress)
@@ -2101,7 +2101,7 @@ def wots.public_key_from_signature_loop0_loop0.body
     ok (cont (iter1, end1))
 
 /-- [blincs_ref::wots::public_key_from_signature]: loop 1:
-    Source: 'src/wots.rs', lines 190:8-192:9 -/
+    Source: 'src/wots.rs', lines 197:8-199:9 -/
 @[rust_loop]
 def wots.public_key_from_signature_loop0_loop0
   (iter : core.ops.range.Range Std.U8) (public_seed : Array Std.U8 32#usize)
@@ -2115,7 +2115,7 @@ def wots.public_key_from_signature_loop0_loop0
     (iter, «end»)
 
 /-- [blincs_ref::wots::public_key_from_signature]: loop body 0:
-    Source: 'src/wots.rs', lines 187:4-194:5 -/
+    Source: 'src/wots.rs', lines 194:4-201:5 -/
 @[rust_loop_body]
 def wots.public_key_from_signature_loop0.body
   (public_seed : Array Std.U8 32#usize) (address : tweak.HtAddress)
@@ -2150,7 +2150,7 @@ def wots.public_key_from_signature_loop0.body
     ok (cont (iter1, digits, a))
 
 /-- [blincs_ref::wots::public_key_from_signature]: loop 0:
-    Source: 'src/wots.rs', lines 187:4-194:5 -/
+    Source: 'src/wots.rs', lines 194:4-201:5 -/
 @[rust_loop]
 def wots.public_key_from_signature_loop0
   (iter : core.ops.range.Range Std.Usize) (public_seed : Array Std.U8 32#usize)
@@ -2164,7 +2164,7 @@ def wots.public_key_from_signature_loop0
     (iter, digits, ends)
 
 /-- [blincs_ref::wots::public_key_from_signature]:
-    Source: 'src/wots.rs', lines 179:0-196:1 -/
+    Source: 'src/wots.rs', lines 186:0-203:1 -/
 def wots.public_key_from_signature
   (public_seed : Array Std.U8 32#usize) (address : tweak.HtAddress)
   (digits : wots.Digits) (signature : Slice Std.U8) :
@@ -2183,7 +2183,7 @@ def wots.public_key_from_signature
   ok a1
 
 /-- [blincs_ref::wots::unrank::{impl core::ops::function::FnMut<(usize,), u8> for blincs_ref::wots::unrank::{closure}<'_0>}::call_mut]:
-    Source: 'src/wots.rs', lines 68:60-68:71 -/
+    Source: 'src/wots.rs', lines 72:60-72:71 -/
 def wots.unrank.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   (c : wots.unrank.closure) (tupled_args : Std.Usize) :
   Result (Std.U8 × wots.unrank.closure)
@@ -2192,7 +2192,7 @@ def wots.unrank.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8.call_mut
   ok (i, ())
 
 /-- [blincs_ref::wots::unrank::{impl core::ops::function::FnOnce<(usize,), u8> for blincs_ref::wots::unrank::{closure}<'_0>}::call_once]:
-    Source: 'src/wots.rs', lines 68:60-68:71 -/
+    Source: 'src/wots.rs', lines 72:60-72:71 -/
 def wots.unrank.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   (c : wots.unrank.closure) (i : Std.Usize) : Result Std.U8 := do
   let (i1, _) ←
@@ -2200,7 +2200,7 @@ def wots.unrank.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8.call_once
   ok i1
 
 /-- Trait implementation: [blincs_ref::wots::unrank::{impl core::ops::function::FnOnce<(usize,), u8> for blincs_ref::wots::unrank::{closure}<'_0>}]
-    Source: 'src/wots.rs', lines 68:60-68:71 -/
+    Source: 'src/wots.rs', lines 72:60-72:71 -/
 @[reducible]
 def wots.unrank.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8 :
   core.ops.function.FnOnce wots.unrank.closure Std.Usize Std.U8 := {
@@ -2209,7 +2209,7 @@ def wots.unrank.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeU8 :
 }
 
 /-- Trait implementation: [blincs_ref::wots::unrank::{impl core::ops::function::FnMut<(usize,), u8> for blincs_ref::wots::unrank::{closure}<'_0>}]
-    Source: 'src/wots.rs', lines 68:60-68:71 -/
+    Source: 'src/wots.rs', lines 72:60-72:71 -/
 @[reducible]
 def wots.unrank.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8 :
   core.ops.function.FnMut wots.unrank.closure Std.Usize Std.U8 := {
@@ -2219,7 +2219,7 @@ def wots.unrank.closure.Insts.CoreOpsFunctionFnMutTupleUsizeU8 :
 }
 
 /-- [blincs_ref::wots::comb]: loop body 0:
-    Source: 'src/wots.rs', lines 27:4-29:5 -/
+    Source: 'src/wots.rs', lines 31:4-33:5 -/
 @[rust_loop_body]
 def wots.comb_loop.body
   (x : Std.U64) (m : Std.U64) (iter : core.ops.range.RangeInclusive Std.U64)
@@ -2240,7 +2240,7 @@ def wots.comb_loop.body
     ok (cont (iter1, result1))
 
 /-- [blincs_ref::wots::comb]: loop 0:
-    Source: 'src/wots.rs', lines 27:4-29:5 -/
+    Source: 'src/wots.rs', lines 31:4-33:5 -/
 @[rust_loop]
 def wots.comb_loop
   (iter : core.ops.range.RangeInclusive Std.U64) (x : Std.U64) (m : Std.U64)
@@ -2252,7 +2252,7 @@ def wots.comb_loop
     (iter, result)
 
 /-- [blincs_ref::wots::comb]:
-    Source: 'src/wots.rs', lines 21:0-31:1 -/
+    Source: 'src/wots.rs', lines 25:0-35:1 -/
 def wots.comb (x : Std.U64) (m : Std.U64) : Result Std.U64 := do
   if m > x
   then ok 0#u64
@@ -2263,7 +2263,7 @@ def wots.comb (x : Std.U64) (m : Std.U64) : Result Std.U64 := do
     wots.comb_loop iter x m1 1#u64
 
 /-- [blincs_ref::wots::unrank_comb]: loop body 1:
-    Source: 'src/wots.rs', lines 44:8-47:9 -/
+    Source: 'src/wots.rs', lines 48:8-51:9 -/
 @[rust_loop_body]
 def wots.unrank_comb_loop0_loop0.body
   (r : Std.U64) (m : Std.U64) (x : Std.U64) (c : Std.U64) :
@@ -2279,7 +2279,7 @@ def wots.unrank_comb_loop0_loop0.body
   else ok (done (x, c))
 
 /-- [blincs_ref::wots::unrank_comb]: loop 1:
-    Source: 'src/wots.rs', lines 44:8-47:9 -/
+    Source: 'src/wots.rs', lines 48:8-51:9 -/
 @[rust_loop]
 def wots.unrank_comb_loop0_loop0
   (r : Std.U64) (m : Std.U64) (x : Std.U64) (c : Std.U64) :
@@ -2290,7 +2290,7 @@ def wots.unrank_comb_loop0_loop0
     (x, c)
 
 /-- [blincs_ref::wots::unrank_comb]: loop body 0:
-    Source: 'src/wots.rs', lines 40:4-51:5 -/
+    Source: 'src/wots.rs', lines 44:4-55:5 -/
 @[rust_loop_body]
 def wots.unrank_comb_loop0.body
   (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize))
@@ -2316,7 +2316,7 @@ def wots.unrank_comb_loop0.body
     ok (cont (iter1, r1, s, x1))
 
 /-- [blincs_ref::wots::unrank_comb]: loop 0:
-    Source: 'src/wots.rs', lines 40:4-51:5 -/
+    Source: 'src/wots.rs', lines 44:4-55:5 -/
 @[rust_loop]
 def wots.unrank_comb_loop0
   (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize))
@@ -2329,7 +2329,7 @@ def wots.unrank_comb_loop0
     (iter, r, positions, top)
 
 /-- [blincs_ref::wots::unrank_comb]:
-    Source: 'src/wots.rs', lines 38:0-52:1 -/
+    Source: 'src/wots.rs', lines 42:0-56:1 -/
 def wots.unrank_comb
   (n : Std.U64) (r : Std.U64) (positions : Slice Std.Usize) :
   Result (Slice Std.Usize)
@@ -2343,13 +2343,13 @@ def wots.unrank_comb
   wots.unrank_comb_loop0 iter r positions n
 
 /-- [blincs_ref::wots::BUCKETS]
-    Source: 'src/wots.rs', lines 18:0-18:44 -/
+    Source: 'src/wots.rs', lines 22:0-22:44 -/
 @[global_simps, irreducible]
 def wots.BUCKETS : Array Std.Usize 4#usize :=
   Array.make 4#usize [ 23#usize, 14#usize, 12#usize, 9#usize ]
 
 /-- [blincs_ref::wots::unrank]: loop body 1:
-    Source: 'src/wots.rs', lines 74:8-76:9 -/
+    Source: 'src/wots.rs', lines 78:8-80:9 -/
 @[rust_loop_body]
 def wots.unrank_loop0_loop0.body
   (avail : Array Std.U8 64#usize) (digit : Std.U8)
@@ -2367,7 +2367,7 @@ def wots.unrank_loop0_loop0.body
     ok (cont (iter1, a))
 
 /-- [blincs_ref::wots::unrank]: loop 1:
-    Source: 'src/wots.rs', lines 74:8-76:9 -/
+    Source: 'src/wots.rs', lines 78:8-80:9 -/
 @[rust_loop]
 def wots.unrank_loop0_loop0
   (iter : core.slice.iter.Iter Std.Usize) (digits : Array Std.U8 64#usize)
@@ -2380,7 +2380,7 @@ def wots.unrank_loop0_loop0
     (iter, digits)
 
 /-- [blincs_ref::wots::unrank]: loop body 2:
-    Source: 'src/wots.rs', lines 79:8-85:9 -/
+    Source: 'src/wots.rs', lines 83:8-89:9 -/
 @[rust_loop_body]
 def wots.unrank_loop0_loop1.body
   (k : Std.Usize) (positions : Slice Std.Usize)
@@ -2413,7 +2413,7 @@ def wots.unrank_loop0_loop1.body
       ok (cont (iter1, a, deleted))
 
 /-- [blincs_ref::wots::unrank]: loop 2:
-    Source: 'src/wots.rs', lines 79:8-85:9 -/
+    Source: 'src/wots.rs', lines 83:8-89:9 -/
 @[rust_loop]
 def wots.unrank_loop0_loop1
   (iter : core.ops.range.Range Std.Usize) (avail : Array Std.U8 64#usize)
@@ -2426,7 +2426,7 @@ def wots.unrank_loop0_loop1
     (iter, avail, deleted)
 
 /-- [blincs_ref::wots::unrank]: loop body 0:
-    Source: 'src/wots.rs', lines 70:4-87:5 -/
+    Source: 'src/wots.rs', lines 74:4-91:5 -/
 @[rust_loop_body]
 def wots.unrank_loop0.body
   (iter : core.iter.adapters.zip.Zip (core.ops.range.RangeFrom Std.U8)
@@ -2466,7 +2466,7 @@ def wots.unrank_loop0.body
     ok (cont (iter1, digits1, avail1, avail_len1))
 
 /-- [blincs_ref::wots::unrank]: loop 0:
-    Source: 'src/wots.rs', lines 70:4-87:5 -/
+    Source: 'src/wots.rs', lines 74:4-91:5 -/
 @[rust_loop]
 def wots.unrank_loop0
   (iter : core.iter.adapters.zip.Zip (core.ops.range.RangeFrom Std.U8)
@@ -2481,7 +2481,7 @@ def wots.unrank_loop0
     (iter, digits, avail, avail_len)
 
 /-- [blincs_ref::wots::unrank]:
-    Source: 'src/wots.rs', lines 55:0-89:1 -/
+    Source: 'src/wots.rs', lines 59:0-93:1 -/
 def wots.unrank (digest : Array Std.U8 16#usize) : Result wots.Digits := do
   let d ← lift (core.num.U128.from_le_bytes digest)
   let i ← lift (UScalar.cast .U64 d)
@@ -2524,7 +2524,7 @@ def wots.unrank (digest : Array Std.U8 16#usize) : Result wots.Digits := do
   ok digits1
 
 /-- [blincs_ref::hypertree::roots_from_signature::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::roots_from_signature::{closure}<'_0, '_1, '_2, '_3>}::call]:
-    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
+    Source: 'src/hypertree.rs', lines 76:69-78:9 -/
 def
   hypertree.roots_from_signature.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   (c : hypertree.roots_from_signature.closure)
@@ -2536,7 +2536,7 @@ def
   tweak.ht_node i i1 h u
 
 /-- [blincs_ref::hypertree::roots_from_signature::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::roots_from_signature::{closure}<'_0, '_1, '_2, '_3>}::call_mut]:
-    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
+    Source: 'src/hypertree.rs', lines 76:69-78:9 -/
 def
   hypertree.roots_from_signature.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   (state : hypertree.roots_from_signature.closure)
@@ -2549,7 +2549,7 @@ def
   ok (t, state)
 
 /-- [blincs_ref::hypertree::roots_from_signature::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::roots_from_signature::{closure}<'_0, '_1, '_2, '_3>}::call_once]:
-    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
+    Source: 'src/hypertree.rs', lines 76:69-78:9 -/
 def
   hypertree.roots_from_signature.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   (c : hypertree.roots_from_signature.closure) (p : (Std.U32 × Std.U32)) :
@@ -2561,7 +2561,7 @@ def
   ok t
 
 /-- Trait implementation: [blincs_ref::hypertree::roots_from_signature::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::roots_from_signature::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
+    Source: 'src/hypertree.rs', lines 76:69-78:9 -/
 @[reducible]
 def
   hypertree.roots_from_signature.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak
@@ -2572,7 +2572,7 @@ def
 }
 
 /-- Trait implementation: [blincs_ref::hypertree::roots_from_signature::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::roots_from_signature::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
+    Source: 'src/hypertree.rs', lines 76:69-78:9 -/
 @[reducible]
 def
   hypertree.roots_from_signature.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak
@@ -2585,7 +2585,7 @@ def
 }
 
 /-- Trait implementation: [blincs_ref::hypertree::roots_from_signature::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::roots_from_signature::{closure}<'_0, '_1, '_2, '_3>}]
-    Source: 'src/hypertree.rs', lines 72:69-74:9 -/
+    Source: 'src/hypertree.rs', lines 76:69-78:9 -/
 @[reducible]
 def
   hypertree.roots_from_signature.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak
@@ -2598,7 +2598,7 @@ def
 }
 
 /-- [blincs_ref::hypertree::roots_from_signature]: loop body 0:
-    Source: 'src/hypertree.rs', lines 61:4-78:5 -/
+    Source: 'src/hypertree.rs', lines 65:4-82:5 -/
 @[rust_loop_body]
 def hypertree.roots_from_signature_loop.body
   (public_seed : Array Std.U8 32#usize) («section» : Slice Std.U8)
@@ -2644,7 +2644,7 @@ def hypertree.roots_from_signature_loop.body
     ok (cont (iter1, a, node1, rem1, «end»))
 
 /-- [blincs_ref::hypertree::roots_from_signature]: loop 0:
-    Source: 'src/hypertree.rs', lines 61:4-78:5 -/
+    Source: 'src/hypertree.rs', lines 65:4-82:5 -/
 @[rust_loop]
 def hypertree.roots_from_signature_loop
   (iter : core.ops.range.Range Std.Usize) (public_seed : Array Std.U8 32#usize)
@@ -2659,7 +2659,7 @@ def hypertree.roots_from_signature_loop
     (iter, roots, node, rem, offset)
 
 /-- [blincs_ref::hypertree::roots_from_signature]:
-    Source: 'src/hypertree.rs', lines 49:0-81:1 -/
+    Source: 'src/hypertree.rs', lines 53:0-85:1 -/
 def hypertree.roots_from_signature
   (public_seed : Array Std.U8 32#usize) (slot : Std.U32)
   (fors_root : Array Std.U8 16#usize) («section» : Slice Std.U8) :
@@ -2675,7 +2675,7 @@ def hypertree.roots_from_signature
   ok roots1
 
 /-- [blincs_ref::hazmat::reconstruct]:
-    Source: 'src/hazmat.rs', lines 367:0-382:1 -/
+    Source: 'src/hazmat.rs', lines 373:0-388:1 -/
 def hazmat.reconstruct
   (public_seed : Array Std.U8 32#usize) (x : Array Std.U8 32#usize)
   (signature : Array Std.U8 6656#usize) :
@@ -2700,7 +2700,7 @@ def hazmat.reconstruct
   ok (Array.make 4#usize [ val_0, val_1, val_2, root ])
 
 /-- [blincs_ref::hazmat::verify_core]:
-    Source: 'src/hazmat.rs', lines 357:0-364:1 -/
+    Source: 'src/hazmat.rs', lines 363:0-370:1 -/
 def hazmat.verify_core
   (public_seed : Array Std.U8 32#usize) (root : Array Std.U8 16#usize)
   (x : Array Std.U8 32#usize) (signature : Array Std.U8 6656#usize) :
@@ -2715,7 +2715,7 @@ def hazmat.verify_core
   core.convert.IntoFrom.into Bool.Insts.CoreConvertFromChoice c
 
 /-- [blincs_ref::wots::sign]: loop body 2:
-    Source: 'src/wots.rs', lines 170:12-172:13 -/
+    Source: 'src/wots.rs', lines 177:12-179:13 -/
 @[rust_loop_body]
 def wots.sign_loop0_loop0_loop0.body
   (public_seed : Array Std.U8 32#usize) (address : tweak.HtAddress)
@@ -2733,7 +2733,7 @@ def wots.sign_loop0_loop0_loop0.body
     ok (cont (iter1, node1))
 
 /-- [blincs_ref::wots::sign]: loop 2:
-    Source: 'src/wots.rs', lines 170:12-172:13 -/
+    Source: 'src/wots.rs', lines 177:12-179:13 -/
 @[rust_loop]
 def wots.sign_loop0_loop0_loop0
   (iter : core.ops.range.Range Std.U8) (public_seed : Array Std.U8 32#usize)
@@ -2746,7 +2746,7 @@ def wots.sign_loop0_loop0_loop0
     (iter, node)
 
 /-- [blincs_ref::wots::sign]: loop body 1:
-    Source: 'src/wots.rs', lines 167:8-174:9 -/
+    Source: 'src/wots.rs', lines 174:8-181:9 -/
 @[rust_loop_body]
 def wots.sign_loop0_loop0.body
   (public_seed : Array Std.U8 32#usize) (address : tweak.HtAddress)
@@ -2786,7 +2786,7 @@ def wots.sign_loop0_loop0.body
     ok (cont (iter1, digits, signature1))
 
 /-- [blincs_ref::wots::sign]: loop 1:
-    Source: 'src/wots.rs', lines 167:8-174:9 -/
+    Source: 'src/wots.rs', lines 174:8-181:9 -/
 @[rust_loop]
 def wots.sign_loop0_loop0
   (iter : core.ops.range.Range Std.Usize) (public_seed : Array Std.U8 32#usize)
@@ -2800,7 +2800,7 @@ def wots.sign_loop0_loop0
     (iter, digits, signature)
 
 /-- [blincs_ref::wots::sign]: loop body 0:
-    Source: 'src/wots.rs', lines 165:4-175:5 -/
+    Source: 'src/wots.rs', lines 172:4-182:5 -/
 @[rust_loop_body]
 def wots.sign_loop0.body
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
@@ -2824,7 +2824,7 @@ def wots.sign_loop0.body
     ok (cont (iter1, digits1, signature1))
 
 /-- [blincs_ref::wots::sign]: loop 0:
-    Source: 'src/wots.rs', lines 165:4-175:5 -/
+    Source: 'src/wots.rs', lines 172:4-182:5 -/
 @[rust_loop]
 def wots.sign_loop0
   (iter : core.ops.range.Range Std.Usize) (sk_seed : Array Std.U8 32#usize)
@@ -2838,7 +2838,7 @@ def wots.sign_loop0
     (iter, digits, signature)
 
 /-- [blincs_ref::wots::sign]:
-    Source: 'src/wots.rs', lines 158:0-176:1 -/
+    Source: 'src/wots.rs', lines 165:0-183:1 -/
 def wots.sign
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
   (address : tweak.HtAddress) (digits : wots.Digits) (signature : Slice Std.U8)
@@ -2850,7 +2850,7 @@ def wots.sign
     address digits signature
 
 /-- [blincs_ref::hypertree::sign_subtree::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::sign_subtree::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6>}::call]:
-    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+    Source: 'src/hypertree.rs', lines 42:85-44:9 -/
 def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   (c : hypertree.sign_subtree.closure) (tupled_args : (Std.U32 × Std.U32)) :
   Result tweak.Tweak
@@ -2860,7 +2860,7 @@ def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call
   tweak.ht_node i i1 h u
 
 /-- [blincs_ref::hypertree::sign_subtree::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::sign_subtree::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6>}::call_mut]:
-    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+    Source: 'src/hypertree.rs', lines 42:85-44:9 -/
 def
   hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak.call_mut
   (state : hypertree.sign_subtree.closure) (args : (Std.U32 × Std.U32)) :
@@ -2872,7 +2872,7 @@ def
   ok (t, state)
 
 /-- [blincs_ref::hypertree::sign_subtree::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::sign_subtree::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6>}::call_once]:
-    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+    Source: 'src/hypertree.rs', lines 42:85-44:9 -/
 def
   hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak.call_once
   (c : hypertree.sign_subtree.closure) (p : (Std.U32 × Std.U32)) :
@@ -2884,7 +2884,7 @@ def
   ok t
 
 /-- Trait implementation: [blincs_ref::hypertree::sign_subtree::{impl core::ops::function::FnOnce<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::sign_subtree::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6>}]
-    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+    Source: 'src/hypertree.rs', lines 42:85-44:9 -/
 @[reducible]
 def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
   core.ops.function.FnOnce hypertree.sign_subtree.closure (Std.U32 × Std.U32)
@@ -2894,7 +2894,7 @@ def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnOncePairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::hypertree::sign_subtree::{impl core::ops::function::FnMut<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::sign_subtree::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6>}]
-    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+    Source: 'src/hypertree.rs', lines 42:85-44:9 -/
 @[reducible]
 def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
   core.ops.function.FnMut hypertree.sign_subtree.closure (Std.U32 × Std.U32)
@@ -2906,7 +2906,7 @@ def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnMutPairU32U32Tweak :
 }
 
 /-- Trait implementation: [blincs_ref::hypertree::sign_subtree::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::hypertree::sign_subtree::{closure}<'_0, '_1, '_2, '_3, '_4, '_5, '_6>}]
-    Source: 'src/hypertree.rs', lines 38:85-40:9 -/
+    Source: 'src/hypertree.rs', lines 42:85-44:9 -/
 @[reducible]
 def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
   core.ops.function.Fn hypertree.sign_subtree.closure (Std.U32 × Std.U32)
@@ -2918,7 +2918,7 @@ def hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak :
 }
 
 /-- [blincs_ref::hypertree::sign_subtree]: loop body 0:
-    Source: 'src/hypertree.rs', lines 29:4-42:5 -/
+    Source: 'src/hypertree.rs', lines 33:4-46:5 -/
 @[rust_loop_body]
 def hypertree.sign_subtree_loop.body
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
@@ -2957,7 +2957,7 @@ def hypertree.sign_subtree_loop.body
     ok (cont (iter1, wots_signature1, auth1, pending1))
 
 /-- [blincs_ref::hypertree::sign_subtree]: loop 0:
-    Source: 'src/hypertree.rs', lines 29:4-42:5 -/
+    Source: 'src/hypertree.rs', lines 33:4-46:5 -/
 @[rust_loop]
 def hypertree.sign_subtree_loop
   (iter : core.ops.range.Range Std.U32) (sk_seed : Array Std.U8 32#usize)
@@ -2975,7 +2975,7 @@ def hypertree.sign_subtree_loop
     (iter, wots_signature, auth, pending)
 
 /-- [blincs_ref::hypertree::sign_subtree]:
-    Source: 'src/hypertree.rs', lines 16:0-44:1 -/
+    Source: 'src/hypertree.rs', lines 20:0-48:1 -/
 def hypertree.sign_subtree
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
   (address : tweak.HtAddress) (height : Std.U32)
@@ -3005,7 +3005,7 @@ def hypertree.sign_subtree
   ok (a1, wots_signature1, auth1)
 
 /-- [blincs_ref::hazmat::sign_top_layer]: loop body 0:
-    Source: 'src/hazmat.rs', lines 318:4-321:5 -/
+    Source: 'src/hazmat.rs', lines 324:4-327:5 -/
 @[rust_loop_body]
 def hazmat.sign_top_layer_loop0.body
   (s : Slice (Array Std.U8 16#usize)) (leaf : Std.U32)
@@ -3041,7 +3041,7 @@ def hazmat.sign_top_layer_loop0.body
     ok (cont (iter1, auth_out1))
 
 /-- [blincs_ref::hazmat::sign_top_layer]: loop 0:
-    Source: 'src/hazmat.rs', lines 318:4-321:5 -/
+    Source: 'src/hazmat.rs', lines 324:4-327:5 -/
 @[rust_loop]
 def hazmat.sign_top_layer_loop0
   (iter : core.ops.range.RangeInclusive Std.U32)
@@ -3055,7 +3055,7 @@ def hazmat.sign_top_layer_loop0
     (iter, auth_out)
 
 /-- [blincs_ref::hazmat::sign_top_layer]: loop body 1:
-    Source: 'src/hazmat.rs', lines 318:4-321:5 -/
+    Source: 'src/hazmat.rs', lines 324:4-327:5 -/
 @[rust_loop_body]
 def hazmat.sign_top_layer_loop1.body
   (s : Slice (Array Std.U8 16#usize)) (leaf : Std.U32)
@@ -3091,7 +3091,7 @@ def hazmat.sign_top_layer_loop1.body
     ok (cont (iter1, auth_out1))
 
 /-- [blincs_ref::hazmat::sign_top_layer]: loop 1:
-    Source: 'src/hazmat.rs', lines 318:4-321:5 -/
+    Source: 'src/hazmat.rs', lines 324:4-327:5 -/
 @[rust_loop]
 def hazmat.sign_top_layer_loop1
   (iter : core.ops.range.RangeInclusive Std.U32)
@@ -3105,7 +3105,7 @@ def hazmat.sign_top_layer_loop1
     (iter, auth_out)
 
 /-- [blincs_ref::hazmat::sign_top_layer]:
-    Source: 'src/hazmat.rs', lines 295:0-323:1 -/
+    Source: 'src/hazmat.rs', lines 301:0-329:1 -/
 def hazmat.sign_top_layer
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
   (layer2 : hazmat.Layer2) (leaf : Std.U32) (digest : Array Std.U8 16#usize)
@@ -3161,13 +3161,13 @@ def hazmat.sign_top_layer
       ok (core.result.Result.Err hazmat.SignError.Layer2Mismatch, out1)
 
 /-- [blincs_ref::hazmat::LOWER_HEIGHT]
-    Source: 'src/hazmat.rs', lines 266:0-266:40 -/
+    Source: 'src/hazmat.rs', lines 272:0-272:40 -/
 @[global_simps, irreducible]
 def hazmat.LOWER_HEIGHT : Result Std.U32 :=
   Array.index_usize params.HT_HEIGHTS 0#usize
 
 /-- [blincs_ref::hazmat::sign_lower_layer]:
-    Source: 'src/hazmat.rs', lines 277:0-289:1 -/
+    Source: 'src/hazmat.rs', lines 283:0-295:1 -/
 def hazmat.sign_lower_layer
   (sk_seed : Array Std.U8 32#usize) (public_seed : Array Std.U8 32#usize)
   (layer : Std.U32) (rem : Std.U32) (digest : Array Std.U8 16#usize)
@@ -3189,7 +3189,7 @@ def hazmat.sign_lower_layer
   ok (a, out1)
 
 /-- [blincs_ref::hazmat::LOWER_LAYER_LEN]
-    Source: 'src/hazmat.rs', lines 270:0-270:72 -/
+    Source: 'src/hazmat.rs', lines 276:0-276:72 -/
 @[global_simps, irreducible]
 def hazmat.LOWER_LAYER_LEN : Result Std.Usize := do
   let i ← hazmat.LOWER_HEIGHT
@@ -3199,7 +3199,7 @@ def hazmat.LOWER_LAYER_LEN : Result Std.Usize := do
   i3 + i2
 
 /-- [blincs_ref::hazmat::sign]:
-    Source: 'src/hazmat.rs', lines 224:0-263:1
+    Source: 'src/hazmat.rs', lines 230:0-269:1
     Visibility: public -/
 def hazmat.sign
   (seed : Array Std.U8 64#usize) (layer2 : hazmat.Layer2)
@@ -3298,7 +3298,7 @@ def hazmat.sign
       residual
 
 /-- [blincs_ref::hazmat::_#1]
-    Source: 'src/hazmat.rs', lines 267:0-267:53 -/
+    Source: 'src/hazmat.rs', lines 273:0-273:53 -/
 @[global_simps, irreducible]
 def hazmat.__1 : Result Unit := do
   let i ← Array.index_usize params.HT_HEIGHTS 1#usize
@@ -3306,7 +3306,7 @@ def hazmat.__1 : Result Unit := do
   massert (i = i1)
 
 /-- [blincs_ref::hazmat::verify_parts]:
-    Source: 'src/hazmat.rs', lines 344:0-354:1 -/
+    Source: 'src/hazmat.rs', lines 350:0-360:1 -/
 def hazmat.verify_parts
   (public_seed : Array Std.U8 32#usize) (root : Array Std.U8 16#usize)
   (message : Slice (Slice Std.U8)) (signature : Array Std.U8 6656#usize) :
@@ -3324,7 +3324,7 @@ def hazmat.verify_parts
   hazmat.verify_core public_seed root x signature
 
 /-- [blincs_ref::hazmat::verify]:
-    Source: 'src/hazmat.rs', lines 332:0-341:1
+    Source: 'src/hazmat.rs', lines 338:0-347:1
     Visibility: public -/
 def hazmat.verify
   (key : Array Std.U8 48#usize) (message : Slice (Slice Std.U8))
@@ -3484,7 +3484,7 @@ def sig.Signature.Insts.CoreConvertTryFromShared0SliceU8Error.try_from
     r1 ()
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::from_parts]:
-    Source: 'src/signing_key.rs', lines 108:4-117:5 -/
+    Source: 'src/signing_key.rs', lines 110:4-119:5 -/
 def signing_key.SigningKey.from_parts
   (seed : Array Std.U8 64#usize) (root : Array Std.U8 16#usize) :
   Result signing_key.SigningKey
@@ -3602,7 +3602,7 @@ def signing_key.SigningKey.from_keypair_seed_with_cache
   ok { key with cache := (some { nodes := v }) }
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::from_keypair_seed_and_verifying_key]:
-    Source: 'src/signing_key.rs', lines 95:4-105:5
+    Source: 'src/signing_key.rs', lines 97:4-107:5
     Visibility: public -/
 def signing_key.SigningKey.from_keypair_seed_and_verifying_key
   (seed : Array Std.U8 64#usize) (verifying_key : verifying_key.VerifyingKey) :
@@ -3617,7 +3617,7 @@ def signing_key.SigningKey.from_keypair_seed_and_verifying_key
   else ok (core.result.Result.Err error.Error.KeyMismatch)
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::to_keypair_seed]:
-    Source: 'src/signing_key.rs', lines 123:4-125:5
+    Source: 'src/signing_key.rs', lines 125:4-127:5
     Visibility: public -/
 def signing_key.SigningKey.to_keypair_seed
   (self : signing_key.SigningKey) :
@@ -3628,7 +3628,7 @@ def signing_key.SigningKey.to_keypair_seed
     (core.clone.CloneArray 64#usize core.clone.CloneU8) self.seed
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::with_layer2_cache]:
-    Source: 'src/signing_key.rs', lines 134:4-140:5
+    Source: 'src/signing_key.rs', lines 136:4-142:5
     Visibility: public -/
 def signing_key.SigningKey.with_layer2_cache
   (self : signing_key.SigningKey) (layer2_cache : cache.Layer2Cache) :
@@ -3644,14 +3644,14 @@ def signing_key.SigningKey.with_layer2_cache
   else ok (core.result.Result.Ok { self with cache := (some layer2_cache) })
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::layer2_cache]:
-    Source: 'src/signing_key.rs', lines 145:4-147:5
+    Source: 'src/signing_key.rs', lines 147:4-149:5
     Visibility: public -/
 def signing_key.SigningKey.layer2_cache
   (self : signing_key.SigningKey) : Result (Option cache.Layer2Cache) := do
   core.option.Option.as_ref self.cache
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::layer2_error]:
-    Source: 'src/signing_key.rs', lines 185:4-191:5 -/
+    Source: 'src/signing_key.rs', lines 187:4-193:5 -/
 def signing_key.SigningKey.layer2_error
   (self : signing_key.SigningKey) : Result error.Error := do
   let b := core.option.Option.is_some self.cache
@@ -3660,7 +3660,7 @@ def signing_key.SigningKey.layer2_error
   else ok error.Error.KeyMismatch
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{impl core::ops::function::FnOnce<(blincs_ref::hazmat::SignError,), blincs_ref::error::Error> for blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_once]:
-    Source: 'src/signing_key.rs', lines 172:83-177:9 -/
+    Source: 'src/signing_key.rs', lines 174:83-179:9 -/
 def
   signing_key.SigningKey.sign_with.closure.Insts.CoreOpsFunctionFnOnceTupleSignErrorError.call_once
   (c : signing_key.SigningKey.sign_with.closure)
@@ -3672,7 +3672,7 @@ def
   | hazmat.SignError.SelfCheck => ok error.Error.SelfCheck
 
 /-- Trait implementation: [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{impl core::ops::function::FnOnce<(blincs_ref::hazmat::SignError,), blincs_ref::error::Error> for blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
-    Source: 'src/signing_key.rs', lines 172:83-177:9 -/
+    Source: 'src/signing_key.rs', lines 174:83-179:9 -/
 @[reducible]
 def
   signing_key.SigningKey.sign_with.closure.Insts.CoreOpsFunctionFnOnceTupleSignErrorError
@@ -3683,7 +3683,7 @@ def
 }
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with]:
-    Source: 'src/signing_key.rs', lines 166:4-178:5 -/
+    Source: 'src/signing_key.rs', lines 168:4-180:5 -/
 def signing_key.SigningKey.sign_with
   (self : signing_key.SigningKey) (layer2 : hazmat.Layer2)
   (message : Slice (Slice Std.U8)) (opt_rand : Array Std.U8 32#usize) :
@@ -3703,7 +3703,7 @@ def signing_key.SigningKey.sign_with
     r1 self
 
 /-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_parts]:
-    Source: 'src/signing_key.rs', lines 152:4-163:5 -/
+    Source: 'src/signing_key.rs', lines 154:4-165:5 -/
 def signing_key.SigningKey.sign_parts
   (self : signing_key.SigningKey) (message : Slice (Slice Std.U8))
   (opt_rand : Array Std.U8 32#usize) :
@@ -3719,7 +3719,7 @@ def signing_key.SigningKey.sign_parts
     signing_key.SigningKey.sign_with self l message opt_rand
 
 /-- [blincs_ref::signing_key::{impl signature::keypair::Keypair<blincs_ref::verifying_key::VerifyingKey> for blincs_ref::signing_key::SigningKey}::verifying_key]:
-    Source: 'src/signing_key.rs', lines 207:4-209:5
+    Source: 'src/signing_key.rs', lines 209:4-211:5
     Visibility: public -/
 def
   signing_key.SigningKey.Insts.SignatureKeypairKeypairVerifyingKey.verifying_key
@@ -3727,7 +3727,7 @@ def
   ok self.verifying_key
 
 /-- [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{impl core::ops::function::FnOnce<(Clause0_Clause0_Error,), blincs_ref::error::Error> for blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{closure}<'_0, '_1, '_2, '_3, R, Clause0_Clause0_Error>}::call_once]:
-    Source: 'src/signing_key.rs', lines 229:54-229:68 -/
+    Source: 'src/signing_key.rs', lines 231:54-231:68 -/
 def
   signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError.call_once
   {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
@@ -3740,7 +3740,7 @@ def
   ok error.Error.Rng
 
 /-- Trait implementation: [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{impl core::ops::function::FnOnce<(Clause0_Clause0_Error,), blincs_ref::error::Error> for blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{closure}<'_0, '_1, '_2, '_3, R, Clause0_Clause0_Error>}]
-    Source: 'src/signing_key.rs', lines 229:54-229:68 -/
+    Source: 'src/signing_key.rs', lines 231:54-231:68 -/
 @[reducible]
 def
   signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError
@@ -3754,7 +3754,7 @@ def
 }
 
 /-- [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng]:
-    Source: 'src/signing_key.rs', lines 223:4-231:5
+    Source: 'src/signing_key.rs', lines 225:4-233:5
     Visibility: public -/
 def
   signing_key.SigningKey.Insts.SignatureSignerRandomizedMultipartSignerSignature.try_multipart_sign_with_rng
@@ -3804,7 +3804,7 @@ def
     ok (r2, rng1)
 
 /-- [blincs_ref::signing_key::{impl signature::signer::RandomizedSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_sign_with_rng]:
-    Source: 'src/signing_key.rs', lines 240:4-246:5
+    Source: 'src/signing_key.rs', lines 242:4-248:5
     Visibility: public -/
 def
   signing_key.SigningKey.Insts.SignatureSignerRandomizedSignerSignature.try_sign_with_rng

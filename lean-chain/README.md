@@ -125,7 +125,9 @@ The Level 1 message type `Msg` already carries the message length limit `< 2^64`
   the BLAKE3 primitives of the specification.
 - The assembly of the public key (`rustPk`), the zero buffer for key generation, and the
   conversions between byte lists and Rust arrays are Lean definitions of this package. In the
-  Rust crate the key types do this work, and they are outside the translation.
+  Rust crate the key types do this work. `../lean-extracted/BlincsRef/Proofs/Api*.lean` proves
+  the key types equal to the `hazmat` functions. The game of this package uses the `hazmat`
+  functions directly.
 - The signing oracle gives each message as one message part. `rustVerify_eq` and `rustSign_eq`
   hold for each list of parts.
 - The limits in `../docs/formal-verification.md` apply: the Lean models of external crates, the
