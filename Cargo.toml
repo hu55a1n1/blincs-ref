@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Reference implementation of the BLINCS (SLINCS-128[BLAKE3]) stateless hash-based signature scheme, written from the specification"
+license = "MIT OR Apache-2.0 OR TGPPL-1.0" # OR BOSL-1.0, see LICENSE-BOSL.txt
 publish = false
 readme = "README.md"
 categories = ["cryptography", "no-std"]

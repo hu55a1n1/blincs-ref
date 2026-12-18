@@ -112,7 +112,14 @@ Rust 1.88.
 
 ## License
 
-No license is granted at this time. All rights reserved.
+Licensed under one of these licenses, at your option:
+
+- MIT license ([`LICENSE-MIT`](LICENSE-MIT))
+- Apache License, Version 2.0 ([`LICENSE-APACHE`](LICENSE-APACHE))
+- Transitive Grace Period Public Licence 1.0 ([`LICENSE-TGPPL`](LICENSE-TGPPL))
+- Bootstrap Open Source Licence 1.0 ([`LICENSE-BOSL.txt`](LICENSE-BOSL.txt))
+
+These are the licenses of the BLINCS implementation.
 
 [BLINCS specification]: https://github.com/servil-software-factory/blincs-paper/blob/main/BLINCS_SPEC.pdf
 [`docs/spec-notes.md`]: https://github.com/hu55a1n1/blincs-ref/blob/main/docs/spec-notes.md
