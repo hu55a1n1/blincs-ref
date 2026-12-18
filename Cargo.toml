@@ -1,0 +1,57 @@
+[package]
+name = "blincs-ref"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Reference implementation of the BLINCS (SLINCS-128[BLAKE3]) stateless hash-based signature scheme, written from the specification"
+publish = false
+readme = "README.md"
+categories = ["cryptography", "no-std"]
+keywords = ["crypto", "signature", "post-quantum", "hash-based", "blake3"]
+exclude = [".github/", "docs/"]
+
+[dependencies]
+blake3 = { version = "1.8", default-features = false, features = ["pure", "zeroize"] }
+signature = { version = "3", default-features = false, features = ["rand_core"] }
+subtle = { version = "2.6", default-features = false }
+zeroize = { version = "1.8", default-features = false }
+
+# optional
+getrandom = { version = "0.4", optional = true, features = ["sys_rng"] }
+
+[dev-dependencies]
+criterion = "0.8"
+hex-literal = "1"
+signature = "3"
+
+[features]
+default = ["alloc"]
+alloc = ["signature/alloc", "zeroize/alloc"]
+getrandom = ["dep:getrandom"]
+hazmat = []
+
+[[bench]]
+name = "blincs"
+harness = false
+required-features = ["alloc", "hazmat"]
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+cast_possible_truncation = "allow"
+unwrap_used = "warn"
+expect_used = "warn"
+
+# Key generation runs 5,079,039 BLAKE3 compressions. Optimize the tests.
+[profile.test]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[package.metadata.docs.rs]
+all-features = true
