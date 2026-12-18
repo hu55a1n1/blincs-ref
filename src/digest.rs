@@ -6,13 +6,25 @@ use crate::{
     tweak,
 };
 
-/// The indices that the message digest `X` selects.
+/// The indices that the message digest `X` selects. Only [`parse`] makes this type.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Selectors {
     /// The selected leaf `x_i` of each FORS tree, below `2^11`.
-    pub(crate) leaves: [u32; FORS_TREES],
+    leaves: [u32; FORS_TREES],
     /// The FORS slot `J`, below `2^30`.
-    pub(crate) slot: u32,
+    slot: u32,
+}
+
+impl Selectors {
+    /// Returns the selected leaf `x_i` of each FORS tree. Each leaf is below `2^11`.
+    pub(crate) const fn leaves(&self) -> &[u32; FORS_TREES] {
+        &self.leaves
+    }
+
+    /// Returns the FORS slot `J`, which is below `2^30`.
+    pub(crate) const fn slot(&self) -> u32 {
+        self.slot
+    }
 }
 
 /// Computes the message digest `X` from the public seed `P`, the salt `R` and the message.

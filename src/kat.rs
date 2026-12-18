@@ -4,12 +4,12 @@
 #![allow(clippy::unwrap_used, clippy::cast_sign_loss)]
 
 use crate::{
-    Error, Layer2Cache, Signature, SigningKey, VerifyingKey,
-    digest::{Selectors, parse},
+    Error, HMin, Layer2Cache, Signature, SigningKey, VerifyingKey,
+    digest::parse,
     hash::{self, Bytes32, counters},
+    hazmat::{self, Layer2, SignError, VerifyError, reconstruct},
     params::{N, Node, SIGNATURE_LEN},
     tweak,
-    verifying_key::reconstruct,
 };
 use core::convert::Infallible;
 use hex_literal::hex;
@@ -27,7 +27,7 @@ const ROOT: Node = hex!("6f0a0da6f408a013220ab7bbba9c00bb");
 
 /// The key of the vectors, with a full layer-2 cache.
 static KEY: LazyLock<SigningKey> =
-    LazyLock::new(|| SigningKey::from_keypair_seed_with_cache(&KEYPAIR_SEED, 0).unwrap());
+    LazyLock::new(|| SigningKey::from_keypair_seed_with_cache(&KEYPAIR_SEED, HMin::MIN));
 
 /// Returns the key of the vectors with a cache for `h_min`, or with no cache.
 fn key_with(h_min: Option<u32>) -> SigningKey {
@@ -213,7 +213,8 @@ fn end_to_end_vectors() {
         assert_eq!(d_msg, v.d_msg, "vector {i}");
         let x = hash::thf32(public_seed, &d_msg, tweak::H_MSG_FIN);
         assert_eq!(x, v.x, "vector {i}");
-        assert_eq!(parse(&x), Selectors { leaves: v.leaves, slot: v.slot }, "vector {i}");
+        let selectors = parse(&x);
+        assert_eq!((selectors.leaves(), selectors.slot()), (&v.leaves, v.slot), "vector {i}");
         let [val_0, val_1, val_2, root] = reconstruct(public_seed, &x, &signature.0);
         assert_eq!([val_0, val_1, val_2], v.vals, "vector {i}");
         assert_eq!(root, ROOT, "vector {i}");
@@ -372,7 +373,38 @@ fn signing_errors() {
     let key = key_with(None).with_layer2_cache(Layer2Cache::from_bytes(&bytes).unwrap()).unwrap();
     assert_eq!(key.sign_parts(&[&v.message], &v.opt_rand).unwrap_err(), Error::SelfCheck);
 
+    // `h_min = 0` has no check of rule C2: the self-check finds a wrong sibling of the leaf.
+    let mut bytes = full.to_vec();
+    bytes[N * (slot_of(0, leaf ^ 1) - 1)] ^= 1;
+    let key = key_with(None).with_layer2_cache(Layer2Cache::from_bytes(&bytes).unwrap()).unwrap();
+    assert_eq!(key.sign_parts(&[&v.message], &v.opt_rand).unwrap_err(), Error::SelfCheck);
+
     // The debug output does not show the secret seed.
     let debug = std::format!("{:?}", *KEY);
     assert!(!debug.contains("sk_seed") && !debug.contains("42, 43"));
+}
+
+/// The low-level functions give the results of the key types.
+#[test]
+fn low_level_functions() {
+    let v = &vectors()[1];
+    let key_bytes = KEY.verifying_key().to_bytes();
+    let expected = KEY.sign_parts(&[&v.message], &v.opt_rand).unwrap();
+
+    // With the full node set, and with the root only.
+    let full = KEY.layer2_cache().unwrap().as_layer2();
+    let root = [ROOT];
+    for layer2 in [full, Layer2::new(&root).unwrap()] {
+        let signature = hazmat::sign(&KEYPAIR_SEED, layer2, &[&v.message], &v.opt_rand).unwrap();
+        assert_eq!(signature, expected.0);
+        hazmat::verify(&key_bytes, &[&v.message], &signature).unwrap();
+        assert_eq!(hazmat::verify(&key_bytes, &[b"other"], &signature), Err(VerifyError));
+    }
+
+    // A wrong root is a layer-2 node that does not agree with the seed.
+    let mut bad = root;
+    bad[0][0] ^= 1;
+    let result =
+        hazmat::sign(&KEYPAIR_SEED, Layer2::new(&bad).unwrap(), &[&v.message], &v.opt_rand);
+    assert_eq!(result, Err(SignError::Layer2Mismatch));
 }

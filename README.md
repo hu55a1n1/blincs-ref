@@ -61,11 +61,11 @@ public Merkle nodes makes signing approximately 20 times faster:
 
 ```rust
 # #[cfg(feature = "alloc")] {
-use blincs_ref::{Layer2Cache, SigningKey};
+use blincs_ref::{HMin, Layer2Cache, SigningKey};
 
 # let seed = [7; 64];
 // `h_min = 0`: a cache of 512 KiB. `h_min = 7`: a cache of 4 KiB.
-let signing_key = SigningKey::from_keypair_seed_with_cache(&seed, 7)?;
+let signing_key = SigningKey::from_keypair_seed_with_cache(&seed, HMin::try_from(7)?);
 let bytes = signing_key.layer2_cache().map(Layer2Cache::as_bytes);
 # }
 # Ok::<(), blincs_ref::Error>(())
@@ -77,9 +77,18 @@ let bytes = signing_key.layer2_cache().map(Layer2Cache::as_bytes);
 |-------------|---------|-------------------------------------------------------------------|
 | `alloc`     | yes     | The layer-2 cache [`Layer2Cache`].                                |
 | `getrandom` | no      | `SigningKey::generate` and [`signature::Signer`], with the system generator. |
-| `hazmat`    | no      | `SigningKey::sign_internal`, for test vectors only.               |
+| `hazmat`    | no      | The module `hazmat`: `keygen`, `sign` and `verify` on byte arrays. |
 
 The crate is `no_std`. With no features, it uses no heap.
+
+### Two API levels
+
+The key types [`SigningKey`] and [`VerifyingKey`] are the API for applications.
+They implement the [`signature`] traits, get the randomizer from a generator, and erase the seed.
+
+The module `hazmat` is the low level. Its three functions operate on byte arrays
+and are the algorithms `KeyGen_internal`, `Sign_internal` and `Verify` of the specification.
+The key types call these functions. Use the module for test vectors and for formal verification.
 
 ## Security properties
 

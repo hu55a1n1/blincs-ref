@@ -38,7 +38,7 @@ implementer or is silent. For each point, this crate made a conservative choice.
 | B2 | Algorithm 3, step 8 | The self-check `VerifyCore` is a SHOULD. | Always on. |
 | B3 | Section 7.3 | Double execution against fault injection (informative). | Not implemented. |
 | B4 | Section 4.2 | Layer-2 cache with a cutoff `h_min`. | Each `h_min` in `0..=14`, with the `alloc` feature. |
-| B5 | Requirement R2 | A library MAY accept `opt_rand` or a generator from the platform. | `RandomizedSigner` accepts a generator. `sign_internal` (feature `hazmat`) accepts `opt_rand`, for test vectors. |
+| B5 | Requirement R2 | A library MAY accept `opt_rand` or a generator from the platform. | `RandomizedSigner` accepts a generator. `hazmat::sign` (feature `hazmat`) accepts `opt_rand`, for test vectors. |
 | B6 | Requirement R3 | Mechanisms to keep the message stable across the two passes. | The API borrows the message immutably for the full call. A reader-based streaming API is not provided. |
 | B7 | Requirement R3 | `\|M\| < 2^64`. | A Rust slice has a length below `2^64`. |
 | B8 | Requirement R1 | Limit of 10^9 signatures for each key. | Documented. The crate keeps no counter, because the scheme is stateless. |

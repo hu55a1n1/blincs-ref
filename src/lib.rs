@@ -13,6 +13,12 @@ mod digest;
 mod error;
 mod fors;
 mod hash;
+#[cfg(feature = "hazmat")]
+pub mod hazmat;
+// The key types use a part of this module. The other items are public only with `hazmat`.
+#[cfg(not(feature = "hazmat"))]
+#[allow(dead_code)]
+mod hazmat;
 mod hypertree;
 mod merkle;
 mod params;
@@ -31,6 +37,7 @@ mod proofs;
 pub use crate::cache::Layer2Cache;
 pub use crate::{
     error::Error,
+    hazmat::HMin,
     params::{KEYPAIR_SEED_LEN, SIGNATURE_LEN, VERIFYING_KEY_LEN},
     sig::Signature,
     signing_key::SigningKey,

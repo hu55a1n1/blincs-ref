@@ -2,14 +2,11 @@
 
 use crate::{
     Error, Signature,
-    digest::{message_digest, parse},
-    fors,
     hash::Bytes32,
-    hypertree,
-    params::{FORS_OFFSET, HT_OFFSET, Node, SIGNATURE_LEN, VERIFYING_KEY_LEN},
+    hazmat,
+    params::{Node, VERIFYING_KEY_LEN},
 };
 use signature::{MultipartVerifier, Verifier};
-use subtle::ConstantTimeEq;
 
 /// A BLINCS verifying key: the public seed `P` and the layer-2 root.
 ///
@@ -31,30 +28,6 @@ impl VerifyingKey {
         root.copy_from_slice(&self.root);
         bytes
     }
-
-    /// `VerifyCore`: verifies `signature` for the message digest `x`.
-    pub(crate) fn verify_core(&self, x: &Bytes32, signature: &[u8; SIGNATURE_LEN]) -> bool {
-        let root = reconstruct(&self.public_seed, x, signature)[3];
-        root.ct_eq(&self.root).into()
-    }
-}
-
-/// Computes `[val_0, val_1, val_2, root]` from the message digest `x` and a signature.
-pub(crate) fn reconstruct(
-    public_seed: &Bytes32,
-    x: &Bytes32,
-    signature: &[u8; SIGNATURE_LEN],
-) -> [Node; 4] {
-    let selectors = parse(x);
-    let val_0 =
-        fors::root_from_signature(public_seed, &selectors, &signature[FORS_OFFSET..HT_OFFSET]);
-    let [val_1, val_2, root] = hypertree::roots_from_signature(
-        public_seed,
-        selectors.slot,
-        val_0,
-        &signature[HT_OFFSET..],
-    );
-    [val_0, val_1, val_2, root]
 }
 
 impl From<[u8; VERIFYING_KEY_LEN]> for VerifyingKey {
@@ -88,11 +61,11 @@ impl MultipartVerifier<Signature> for VerifyingKey {
         message: &[&[u8]],
         signature: &Signature,
     ) -> Result<(), signature::Error> {
-        let (salt, _) = signature.0.split_at(32);
-        let mut r = [0; 32];
-        r.copy_from_slice(salt);
-        let x = message_digest(&self.public_seed, &r, message);
-        if self.verify_core(&x, &signature.0) { Ok(()) } else { Err(signature::Error::new()) }
+        if hazmat::verify_parts(&self.public_seed, &self.root, message, &signature.0) {
+            Ok(())
+        } else {
+            Err(signature::Error::new())
+        }
     }
 }
 

@@ -1,22 +1,15 @@
 //! The signing key, key generation and signing (Algorithms 2 and 3).
 
-#[cfg(feature = "alloc")]
-use crate::Layer2Cache;
 use crate::{
     Error, Signature, VerifyingKey,
-    digest::{message_digest, parse},
-    fors,
-    hash::{self, Bytes32, prf},
-    hypertree,
-    params::{
-        FORS_OFFSET, HT_HEIGHTS, HT_OFFSET, KEYPAIR_SEED_LEN, N, Node, SIGNATURE_LEN, TOP_HEIGHT,
-        WOTS_SIG_LEN,
-    },
-    tweak::{self, HtAddress},
+    hash::Bytes32,
+    hazmat::{self, Layer2, SignError},
+    params::{KEYPAIR_SEED_LEN, N, Node},
 };
+#[cfg(feature = "alloc")]
+use crate::{Layer2Cache, hazmat::HMin, params::TOP_HEIGHT};
 use core::fmt;
 use signature::{Keypair, RandomizedMultipartSigner, RandomizedSigner, rand_core::TryCryptoRng};
-use subtle::ConstantTimeEq;
 use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 /// A BLINCS signing key.
@@ -32,7 +25,7 @@ use zeroize::{ZeroizeOnDrop, Zeroizing};
 /// the key. The security of the scheme decreases above this number. This
 /// type does not count signatures.
 pub struct SigningKey {
-    sk_seed: Zeroizing<Bytes32>,
+    seed: Zeroizing<[u8; KEYPAIR_SEED_LEN]>,
     verifying_key: VerifyingKey,
     #[cfg(feature = "alloc")]
     cache: Option<Layer2Cache>,
@@ -70,33 +63,23 @@ impl SigningKey {
     /// [`from_keypair_seed_and_verifying_key`](Self::from_keypair_seed_and_verifying_key).
     #[must_use]
     pub fn from_keypair_seed(seed: &[u8; KEYPAIR_SEED_LEN]) -> Self {
-        let mut key = Self::from_parts(seed, [0; N]);
-        key.verifying_key.root =
-            hypertree::top_root(&key.sk_seed, &key.verifying_key.public_seed, |_, _, _| {});
-        key
+        let mut root = [[0; N]];
+        hazmat::build_layer2(seed, hazmat::HMin::MAX, &mut root);
+        Self::from_parts(seed, root[0])
     }
 
     /// `KeyGen_internal` with a cache: computes the key of a keypair seed and
     /// keeps the layer-2 nodes of the heights `h_min..=14`.
     ///
-    /// A cache makes signing faster. With `h_min = 0`, the cache has a size of 512 KiB.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::InvalidCache`] if `h_min` is more than 14.
+    /// A cache makes signing faster. With [`HMin::MIN`], the cache has a size of 512 KiB.
     #[cfg(feature = "alloc")]
-    pub fn from_keypair_seed_with_cache(
-        seed: &[u8; KEYPAIR_SEED_LEN],
-        h_min: u8,
-    ) -> Result<Self, Error> {
-        let mut cache = Layer2Cache::new(h_min.into())?;
-        let mut key = Self::from_parts(seed, [0; N]);
-        key.verifying_key.root =
-            hypertree::top_root(&key.sk_seed, &key.verifying_key.public_seed, |h, u, node| {
-                cache.store(h, u, node);
-            });
+    #[must_use]
+    pub fn from_keypair_seed_with_cache(seed: &[u8; KEYPAIR_SEED_LEN], h_min: HMin) -> Self {
+        let mut cache = Layer2Cache::new(h_min);
+        hazmat::build_layer2(seed, h_min, &mut cache.nodes);
+        let mut key = Self::from_parts(seed, cache.node(TOP_HEIGHT, 0));
         key.cache = Some(cache);
-        Ok(key)
+        key
     }
 
     /// Makes a key from a keypair seed and its verifying key.
@@ -120,14 +103,12 @@ impl SigningKey {
         }
     }
 
-    /// Splits the keypair seed `sk_seed || P`.
+    /// Makes a key with the root `root` and no cache.
     fn from_parts(seed: &[u8; KEYPAIR_SEED_LEN], root: Node) -> Self {
-        let mut sk_seed = Zeroizing::new([0; 32]);
-        let mut public_seed = [0; 32];
-        sk_seed.copy_from_slice(&seed[..32]);
+        let mut public_seed: Bytes32 = [0; 32];
         public_seed.copy_from_slice(&seed[32..]);
         Self {
-            sk_seed,
+            seed: Zeroizing::new(*seed),
             verifying_key: VerifyingKey { public_seed, root },
             #[cfg(feature = "alloc")]
             cache: None,
@@ -139,10 +120,7 @@ impl SigningKey {
     /// Always keep and move the seed as one 64-byte object.
     #[must_use]
     pub fn to_keypair_seed(&self) -> Zeroizing<[u8; KEYPAIR_SEED_LEN]> {
-        let mut seed = Zeroizing::new([0; KEYPAIR_SEED_LEN]);
-        seed[..32].copy_from_slice(self.sk_seed.as_ref());
-        seed[32..].copy_from_slice(&self.verifying_key.public_seed);
-        seed
+        self.seed.clone()
     }
 
     /// Attaches a layer-2 cache to the key. This replaces a cache that the key has.
@@ -167,141 +145,32 @@ impl SigningKey {
         self.cache.as_ref()
     }
 
-    /// `Sign_internal`: signs the message with the given randomizer `opt_rand`.
-    ///
-    /// <div class="warning">
-    ///
-    /// Use this function only for test vectors. `opt_rand` must be 32 new
-    /// random bytes for each signature. For other uses, sign with
-    /// [`RandomizedSigner`] or [`Signer`](signature::Signer).
-    ///
-    /// </div>
-    ///
-    /// # Errors
-    ///
-    /// Refer to [`RandomizedSigner::try_sign_with_rng`]. This function gives the cause.
-    #[cfg(feature = "hazmat")]
-    pub fn sign_internal(&self, message: &[u8], opt_rand: &[u8; 32]) -> Result<Signature, Error> {
-        self.sign_parts(&[message], opt_rand)
-    }
-
     /// `Sign_internal` for the concatenation of `message`.
+    ///
+    /// A key with no cache has `h_min = 14`: the root of the verifying key is its only node.
     pub(crate) fn sign_parts(
         &self,
         message: &[&[u8]],
         opt_rand: &Bytes32,
     ) -> Result<Signature, Error> {
-        let sk_seed = &*self.sk_seed;
-        let public_seed = &self.verifying_key.public_seed;
-
-        // The salt `R`. The message is read here for the first time.
-        let sk_prf = prf(sk_seed, public_seed, tweak::SK_PRF);
-        let k_salt = prf(&sk_prf, opt_rand, tweak::KDF_SALT);
-        let salt = hash::msg(&k_salt, message);
-
-        // The digest `X`. The message is read here for the second time.
-        // `message` is an immutable borrow, thus the two passes read the same bytes.
-        let x = message_digest(public_seed, &salt, message);
-        let selectors = parse(&x);
-
-        // The buffer is erased on each return path. An error releases no signature bytes.
-        let mut signature = Zeroizing::new([0; SIGNATURE_LEN]);
-        let (salt_out, rest) = signature.split_at_mut(FORS_OFFSET);
-        let (fors_out, mut ht_out) = rest.split_at_mut(HT_OFFSET - FORS_OFFSET);
-        salt_out.copy_from_slice(&salt);
-        let mut node = fors::sign(sk_seed, public_seed, &selectors, fors_out);
-
-        // Hypertree layers 0 and 1: build the full subtree of 256 leaves.
-        let mut rem = selectors.slot;
-        for (layer, height) in (0..).zip(HT_HEIGHTS).take(2) {
-            let address = HtAddress { layer, tree: rem >> height, leaf: rem & ((1 << height) - 1) };
-            let (wots_out, rest) = ht_out.split_at_mut(WOTS_SIG_LEN);
-            let (auth_out, rest) = rest.split_at_mut(N * height as usize);
-            ht_out = rest;
-            node = hypertree::sign_subtree(
-                sk_seed,
-                public_seed,
-                address,
-                height,
-                &node,
-                wots_out,
-                auth_out,
-            );
-            rem = address.tree;
-        }
-        self.sign_top_layer(rem, &node, ht_out)?;
-
-        // The self-check before release. It also does the check of rule C3.
-        if !self.verifying_key.verify_core(&x, &signature) {
-            return Err(Error::SelfCheck);
-        }
-        Ok(Signature(*signature))
-    }
-
-    /// Signs `digest` with the leaf `leaf` of hypertree layer 2.
-    ///
-    /// The function builds the subtree of `2^h_min` leaves that contains
-    /// `leaf`. It reads the other authentication path nodes from the cache.
-    /// A key with no cache has `h_min = 14`: the root is its only cached node.
-    fn sign_top_layer(&self, leaf: u32, digest: &Node, out: &mut [u8]) -> Result<(), Error> {
-        let sk_seed = &*self.sk_seed;
-        let public_seed = &self.verifying_key.public_seed;
-        let address = HtAddress { layer: 2, tree: 0, leaf };
-        let (wots_out, auth_out) = out.split_at_mut(WOTS_SIG_LEN);
-
-        let h_min = self.h_min();
+        let root = [self.verifying_key.root];
+        let layer2 = Layer2(&root);
         #[cfg(feature = "alloc")]
-        if h_min == 0 {
-            let digits = crate::wots::unrank(digest);
-            crate::wots::sign(sk_seed, public_seed, address, &digits, wots_out);
-        }
-        if h_min > 0 {
-            let lower = &mut auth_out[..N * h_min as usize];
-            let node = hypertree::sign_subtree(
-                sk_seed,
-                public_seed,
-                address,
-                h_min,
-                digest,
-                wots_out,
-                lower,
-            );
-            // Rule C2. With no cache, this is the check of the root of the verifying key.
-            if !bool::from(node.ct_eq(&self.cached_node(h_min, leaf >> h_min))) {
-                return Err(self.cache_error());
+        let layer2 = self.cache.as_ref().map_or(layer2, Layer2Cache::as_layer2);
+        hazmat::sign(&self.seed, layer2, message, opt_rand).map(Signature).map_err(|error| {
+            match error {
+                SignError::Layer2Mismatch => self.layer2_error(),
+                SignError::SelfCheck => Error::SelfCheck,
             }
-        }
-        for h in h_min + 1..=TOP_HEIGHT {
-            let sibling = self.cached_node(h - 1, (leaf >> (h - 1)) ^ 1);
-            auth_out[N * (h as usize - 1)..][..N].copy_from_slice(&sibling);
-        }
-        Ok(())
-    }
-
-    /// Returns the lowest layer-2 height for which the key has the nodes.
-    #[cfg_attr(not(feature = "alloc"), allow(clippy::unused_self))]
-    fn h_min(&self) -> u32 {
-        #[cfg(feature = "alloc")]
-        if let Some(cache) = &self.cache {
-            return cache.h_min().into();
-        }
-        TOP_HEIGHT
-    }
-
-    /// Returns the layer-2 node `(height, index)`. The height must be `h_min` or more.
-    #[cfg_attr(not(feature = "alloc"), allow(clippy::unused_self))]
-    fn cached_node(&self, height: u32, index: u32) -> Node {
-        #[cfg(feature = "alloc")]
-        if let Some(cache) = &self.cache {
-            return cache.node(height, index);
-        }
-        debug_assert!(height == TOP_HEIGHT && index == 0);
-        self.verifying_key.root
+        })
     }
 
     /// Returns the error for a layer-2 node that does not agree with the seed.
+    ///
+    /// With a cache, the cache is the cause. With no cache, the root of the
+    /// verifying key is the cause.
     #[cfg_attr(not(feature = "alloc"), allow(clippy::unused_self))]
-    fn cache_error(&self) -> Error {
+    fn layer2_error(&self) -> Error {
         #[cfg(feature = "alloc")]
         if self.cache.is_some() {
             return Error::InvalidCache;

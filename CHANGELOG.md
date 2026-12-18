@@ -13,3 +13,14 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Implementations of the RustCrypto `signature` traits.
 - Conformance tests for each vector and count of the specification.
 - Kani harnesses for tweak packing and selector parsing.
+- The module `hazmat` (feature `hazmat`): `keygen`, `sign` and `verify` on byte arrays.
+  The key types call these functions.
+- The type `HMin` for the cutoff height of a layer-2 cache.
+
+### Changed
+
+- `SigningKey::from_keypair_seed_with_cache` takes an `HMin` and always succeeds.
+
+### Removed
+
+- `SigningKey::sign_internal`. Use `hazmat::sign`.

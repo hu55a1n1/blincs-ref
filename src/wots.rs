@@ -7,10 +7,12 @@ use crate::{
     tweak::{self, HtAddress},
 };
 
-/// The digit vector `v` of a 16-byte digest. Each digit is in `0..=4`.
+/// The digit vector `v` of a 16-byte digest. Only [`unrank`] makes this type.
 ///
 /// The digit `v[c]` is the number of chain steps that the verifier does on chain `c`.
-pub(crate) type Digits = [u8; WOTS_CHAINS];
+/// Each digit is in `0..=4`, and the digit counts are `(23, 14, 12, 9, 6)`.
+/// This is the postcondition of [`unrank`]. The chain functions depend on the digit range.
+pub(crate) struct Digits([u8; WOTS_CHAINS]);
 
 /// Number of chains with the digit `0`, `1`, `2` and `3`. The other six chains have the digit `4`.
 const BUCKETS: [usize; 4] = [23, 14, 12, 9];
@@ -83,7 +85,7 @@ pub(crate) fn unrank(digest: &Node) -> Digits {
         }
         avail_len -= k;
     }
-    digits
+    Digits(digits)
 }
 
 /// One chain step: `z_{c,step+1}` from `z_{c,step}`.
@@ -128,7 +130,7 @@ pub(crate) fn public_key(
         let mut node = *start;
         for step in 0..=WOTS_STEPS {
             if let Some((digits, signature)) = &mut capture
-                && step == WOTS_STEPS - digits[c]
+                && step == WOTS_STEPS - digits.0[c]
             {
                 signature[N * c..N * (c + 1)].copy_from_slice(&node);
             }
@@ -142,7 +144,6 @@ pub(crate) fn public_key(
 }
 
 /// `WOTS_Sign`: writes the signature of `digits` at `address` to `signature`.
-#[cfg(feature = "alloc")]
 pub(crate) fn sign(
     sk_seed: &Bytes32,
     public_seed: &Bytes32,
@@ -152,7 +153,7 @@ pub(crate) fn sign(
 ) {
     for_each_chain_start(sk_seed, address, |c, start| {
         let mut node = *start;
-        for step in 0..WOTS_STEPS - digits[c] {
+        for step in 0..WOTS_STEPS - digits.0[c] {
             node = chain_step(public_seed, &node, address, c, step);
         }
         signature[N * c..N * (c + 1)].copy_from_slice(&node);
@@ -170,7 +171,7 @@ pub(crate) fn public_key_from_signature(
     let mut ends = [[0; N]; WOTS_CHAINS];
     for (c, (end, node)) in ends.iter_mut().zip(signature.as_chunks::<N>().0).enumerate() {
         *end = *node;
-        for step in WOTS_STEPS - digits[c]..WOTS_STEPS {
+        for step in WOTS_STEPS - digits.0[c]..WOTS_STEPS {
             *end = chain_step(public_seed, end, address, c, step);
         }
     }
@@ -187,11 +188,11 @@ mod tests {
     fn unrank_kat() {
         let digits = unrank(&hex!("00112233445566778899aabbccddeeff"));
         #[rustfmt::skip]
-        let expected: Digits = [
+        let expected = [
             1,0,0,0,1,0,2,0,3,3,1,3,3,1,1,2, 1,4,4,0,3,0,2,1,0,0,1,3,2,4,1,2,
             0,0,0,2,1,0,2,4,1,2,0,0,4,0,0,0, 4,3,2,1,0,3,0,0,1,2,0,3,2,2,1,0,
         ];
-        assert_eq!(digits, expected);
+        assert_eq!(digits.0, expected);
     }
 
     /// Each digit vector has the fixed digit counts `(23, 14, 12, 9, 6)`.
@@ -199,7 +200,7 @@ mod tests {
     fn unrank_fixed_type() {
         for digest in [[0x00; N], [0xff; N], hex!("0123456789abcdeffedcba9876543210")] {
             let digits = unrank(&digest);
-            let count = |d| digits.iter().filter(|&&v| v == d).map(|_| 1).sum::<usize>();
+            let count = |d| digits.0.iter().filter(|&&v| v == d).map(|_| 1).sum::<usize>();
             assert_eq!([count(0), count(1), count(2), count(3), count(4)], [23, 14, 12, 9, 6]);
         }
     }
@@ -270,11 +271,8 @@ mod tests {
             public_key_only
         );
 
-        #[cfg(feature = "alloc")]
-        {
-            let mut signed = [0; WOTS_SIG_LEN];
-            sign(&sk_seed, &public_seed, address, &digits, &mut signed);
-            assert_eq!(signed, captured);
-        }
+        let mut signed = [0; WOTS_SIG_LEN];
+        sign(&sk_seed, &public_seed, address, &digits, &mut signed);
+        assert_eq!(signed, captured);
     }
 }

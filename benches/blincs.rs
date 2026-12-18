@@ -2,7 +2,11 @@
 
 #![allow(missing_docs, clippy::unwrap_used)]
 
-use blincs_ref::{SigningKey, signature::Verifier};
+use blincs_ref::{
+    HMin, Signature, SigningKey,
+    hazmat::{self, Layer2},
+    signature::Verifier,
+};
 use criterion::{Criterion, criterion_group, criterion_main};
 use signature::Keypair;
 use std::hint::black_box;
@@ -17,20 +21,21 @@ fn benchmarks(c: &mut Criterion) {
 
     group.bench_function("keygen", |b| b.iter(|| SigningKey::from_keypair_seed(black_box(&SEED))));
 
-    let cached = SigningKey::from_keypair_seed_with_cache(&SEED, 0).unwrap();
+    let cached = SigningKey::from_keypair_seed_with_cache(&SEED, HMin::MIN);
     let verifying_key = cached.verifying_key();
-    let layouts = [("512KiB", Some(0)), ("4KiB", Some(7)), ("no-cache", None)];
-    for (name, h_min) in layouts {
-        let key = match h_min {
-            Some(h_min) => SigningKey::from_keypair_seed_with_cache(&SEED, h_min).unwrap(),
-            None => SigningKey::from_keypair_seed_and_verifying_key(&SEED, &verifying_key).unwrap(),
-        };
+    let nodes = cached.layer2_cache().unwrap().as_bytes().as_chunks::<16>().0;
+    // A node set for `h_min` is a prefix of the full node set.
+    let mut signature = [0; 6656];
+    for (name, count) in [("512KiB", 32_767), ("4KiB", 255), ("no-cache", 1)] {
+        let layer2 = Layer2::new(&nodes[..count]).unwrap();
         group.bench_function(format!("sign/{name}"), |b| {
-            b.iter(|| key.sign_internal(black_box(MESSAGE), &OPT_RAND).unwrap());
+            b.iter(|| {
+                signature = hazmat::sign(&SEED, layer2, &[black_box(MESSAGE)], &OPT_RAND).unwrap();
+            });
         });
     }
 
-    let signature = cached.sign_internal(MESSAGE, &OPT_RAND).unwrap();
+    let signature = Signature::from(signature);
     group.sample_size(100);
     group.bench_function("verify", |b| {
         b.iter(|| verifying_key.verify(black_box(MESSAGE), black_box(&signature)).unwrap());

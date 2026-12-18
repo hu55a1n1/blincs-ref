@@ -24,10 +24,10 @@ pub(crate) fn sign(
     records: &mut [u8],
 ) -> Node {
     debug_assert_eq!(records.len(), FORS_TREES * FORS_RECORD_LEN);
-    let slot = selectors.slot;
+    let slot = selectors.slot();
     let mut roots = [[0; N]; FORS_TREES];
     let trees = roots.iter_mut().zip(records.as_chunks_mut::<FORS_RECORD_LEN>().0);
-    for ((i, (root, record)), &selected) in (0..).zip(trees).zip(&selectors.leaves) {
+    for ((i, (root, record)), &selected) in (0..).zip(trees).zip(selectors.leaves()) {
         let (secret_out, auth) = record.split_at_mut(N);
         // One PRF call gives the secrets of the two leaves `2 * pair` and `2 * pair + 1`.
         let mut pair_secrets = prf(sk_seed, &[], tweak::fors_prf(slot, i, 0));
@@ -63,10 +63,10 @@ pub(crate) fn root_from_signature(
     records: &[u8],
 ) -> Node {
     debug_assert_eq!(records.len(), FORS_TREES * FORS_RECORD_LEN);
-    let slot = selectors.slot;
+    let slot = selectors.slot();
     let mut roots = [[0; N]; FORS_TREES];
     let trees = roots.iter_mut().zip(records.as_chunks::<FORS_RECORD_LEN>().0);
-    for ((i, (root, record)), &selected) in (0..).zip(trees).zip(&selectors.leaves) {
+    for ((i, (root, record)), &selected) in (0..).zip(trees).zip(selectors.leaves()) {
         let (secret, auth) = record.split_at(N);
         let leaf = thf16(public_seed, secret, tweak::fors_leaf(slot, i, selected));
         *root = root_from_path(public_seed, leaf, selected, auth, |h, u| {

@@ -48,8 +48,8 @@ flowchart TD
    vectors of Section 6.
 2. **Level 2 = Level 1.** Reuse the existing lemmas for tweak injectivity,
    unranking, Merkle paths, codecs and the lazy signer.
-3. **Verifier first.** Extract `verifying_key`, `fors`, `hypertree`, `merkle`,
-   `wots` and `digest` with Charon and Aeneas. Prove equality with Level 2.
+3. **Verifier first.** Extract `hazmat::verify` and its callees in `fors`,
+   `hypertree`, `merkle`, `wots` and `digest` with Charon and Aeneas. Prove equality with Level 2.
    The verifier has 560 hash calls and no secret, and each user depends on it.
 4. **Signer and key generation.** Same method. Loop invariants replace
    unrolling: the proof size is independent of the 5,079,039 compressions.

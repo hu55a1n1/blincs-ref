@@ -123,8 +123,8 @@ fn ht_node_is_injective() {
 fn parse_is_total_and_in_range() {
     let x: [u8; 32] = kani::any();
     let selectors = parse(&x);
-    assert!(selectors.slot < 1 << 30);
-    assert!(selectors.leaves.iter().all(|&leaf| leaf < 1 << 11));
+    assert!(selectors.slot() < 1 << 30);
+    assert!(selectors.leaves().iter().all(|&leaf| leaf < 1 << 11));
 }
 
 /// `Parse` reads `x_i` from the bits `[11i, 11i + 11)` and `J` from the bits `[176, 206)`.
@@ -137,8 +137,8 @@ fn parse_reads_the_specified_bits() {
     kani::assume(i < 16);
     let k: usize = kani::any();
     kani::assume(k < 11);
-    assert!(selectors.leaves[i] >> k & 1 == bit(11 * i + k));
+    assert!(selectors.leaves()[i] >> k & 1 == bit(11 * i + k));
     let k: usize = kani::any();
     kani::assume(k < 30);
-    assert!(selectors.slot >> k & 1 == bit(176 + k));
+    assert!(selectors.slot() >> k & 1 == bit(176 + k));
 }
