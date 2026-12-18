@@ -9,3 +9,9 @@ import BlincsRef.Proofs.MerkleTree
 import BlincsRef.Proofs.QuadFold
 import BlincsRef.Proofs.Treehash
 import BlincsRef.Proofs.Fors
+import BlincsRef.Proofs.WotsComb
+import BlincsRef.Proofs.WotsUnrankComb
+import BlincsRef.Proofs.WotsUnrank
+import BlincsRef.Proofs.WotsChains
+import BlincsRef.Proofs.WotsSign
+import BlincsRef.Proofs.WotsCapture
