@@ -18,3 +18,9 @@ import BlincsRef.Proofs.WotsCapture
 import BlincsRef.Proofs.Digest
 import BlincsRef.Proofs.HypertreeVerify
 import BlincsRef.Proofs.Verify
+import BlincsRef.Proofs.SignLen
+import BlincsRef.Proofs.Layer2
+import BlincsRef.Proofs.Keygen
+import BlincsRef.Proofs.HypertreeSign
+import BlincsRef.Proofs.SignTop
+import BlincsRef.Proofs.Sign
