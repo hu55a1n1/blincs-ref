@@ -15,3 +15,6 @@ import BlincsRef.Proofs.WotsUnrank
 import BlincsRef.Proofs.WotsChains
 import BlincsRef.Proofs.WotsSign
 import BlincsRef.Proofs.WotsCapture
+import BlincsRef.Proofs.Digest
+import BlincsRef.Proofs.HypertreeVerify
+import BlincsRef.Proofs.Verify
