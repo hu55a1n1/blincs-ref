@@ -72,3 +72,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: EmbarkStudios/cargo-deny-action@v2
+
+  # The Lean specification: build it and run its vectors.
+  lean-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+      - run: lake exe kat
+        working-directory: lean
+
+  # The Aeneas translation of the crate and its proofs.
+  lean-extracted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean-extracted
+      - name: The proofs are complete
+        run: "! grep -rnw sorry --include='*.lean' lean/Blincs lean-extracted/BlincsRef"

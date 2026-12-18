@@ -9,7 +9,7 @@ publish = false
 readme = "README.md"
 categories = ["cryptography", "no-std"]
 keywords = ["crypto", "signature", "post-quantum", "hash-based", "blake3"]
-exclude = [".github/", "docs/"]
+exclude = [".github/", "docs/", "lean/", "lean-extracted/"]
 
 [dependencies]
 blake3 = { version = "1.8", default-features = false, features = ["pure", "zeroize"] }
