@@ -17,7 +17,14 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The key types call these functions.
 - The type `HMin` for the cutoff height of a layer-2 cache.
 
+- Lean packages `lean/`, `lean-extracted/` and `lean-security/`: an executable specification,
+  the Aeneas translation of the crate with equality proofs for `hazmat::keygen`, `hazmat::sign`
+  and `hazmat::verify`, and the link to the security proof.
+
 ### Changed
+
+- The Merkle, FORS and WOTS-MT code uses index loops and the step function
+  `merkle::treehash_step`. Results and compression counts are unchanged.
 
 - `SigningKey::from_keypair_seed_with_cache` takes an `HMin` and always succeeds.
 

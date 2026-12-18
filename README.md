@@ -103,7 +103,15 @@ Refer to [`SECURITY.md`] for the limits of these properties.
 
 ## Formal verification
 
-[`docs/formal-verification.md`] gives the verification plan and its status.
+The functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` are proved equal to an
+executable Lean specification, and the security bound of SLINCS-128 is proved for that
+specification. The proofs take one assumption: the module `hash` computes the BLAKE3 primitives.
+
+- `lean/`: the Lean specification, with a runner for the vectors of the specification.
+- `lean-extracted/`: the translation of the Rust code by Aeneas, and the equality proofs.
+- `lean-security/`: the link from the Lean specification to the security proof.
+
+[`docs/formal-verification.md`] gives the statements, the status and the limits of the claim.
 Bounded model checking harnesses for [Kani] are in `src/proofs.rs`.
 
 ## Minimum supported Rust version

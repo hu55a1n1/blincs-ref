@@ -5,9 +5,9 @@ This directory is a Lake package. It holds the Lean translation of the Rust crat
 make, and proofs that the translated functions agree with the executable specification in
 `../lean`.
 
-Status: the translation compiles. Three proof files cover `digest::parse`, the functions of
-`src/tweak.rs` and `merkle::is_sibling`. The module `hash` is opaque.
-`hazmat.keygen`, `hazmat.sign` and `hazmat.verify` are translated in full.
+Status: `hazmat.keygen`, `hazmat.sign` and `hazmat.verify` are translated in full and proved
+equal to `keyGenInternal`, `signInternal` and `verify` of the specification. The module `hash`
+is opaque, and the proofs take the hypothesis `HashRefines` about it.
 
 ## Versions
 
@@ -62,6 +62,13 @@ The extraction uses these settings:
 | `BlincsRef/Proofs/Parse.lean` | hand-written | `digest::parse` against `Blincs.parse` |
 | `BlincsRef/Proofs/Tweak.lean` | hand-written | `src/tweak.rs` against `lean/Blincs/Tweak.lean` |
 | `BlincsRef/Proofs/Merkle.lean` | hand-written | `merkle::is_sibling` |
+| `BlincsRef/Proofs/HashSeam.lean` | hand-written | The hypothesis `HashRefines` about the module `hash` |
+| `BlincsRef/Proofs/Merkle*.lean`, `QuadFold.lean`, `Treehash.lean` | hand-written | `src/merkle.rs` |
+| `BlincsRef/Proofs/Fors.lean` | hand-written | `src/fors.rs` |
+| `BlincsRef/Proofs/Wots*.lean`, `SignLen.lean` | hand-written | `src/wots.rs` |
+| `BlincsRef/Proofs/Digest.lean`, `HypertreeVerify.lean`, `Verify.lean` | hand-written | The verifier, up to `hazmat::verify` |
+| `BlincsRef/Proofs/Layer2.lean`, `Keygen.lean` | hand-written | `hazmat::keygen` and the layer-2 types |
+| `BlincsRef/Proofs/HypertreeSign.lean`, `SignTop.lean`, `Sign.lean` | hand-written | The signer, up to `hazmat::sign` |
 | `extract.sh` | hand-written | Runs Charon and Aeneas |
 
 ## External items
@@ -103,6 +110,14 @@ only.
 
 | Theorem | Statement |
 |---|---|
+| `hazmat.verify.spec` | `hazmat::verify` returns `Ok(())` exactly when `Blincs.verify` accepts. Hypothesis: `HashRefines p` |
+| `hazmat.sign.spec` | `hazmat::sign` returns `Ok(sig)` exactly when `Blincs.signInternal` gives `sig`, and an error exactly when it gives no signature. Hypotheses: `HashRefines p`, a valid layer-2 slice, a message below `2^64` bytes |
+| `hazmat.keygen.spec` | `hazmat::keygen` writes the cache of `Blincs.keyGenInternal`, or gives the length error and changes nothing. Hypotheses: `HashRefines p`, `h_min ≤ 14` |
+| `fors.sign.spec`, `fors.root_from_signature.spec` | The FORS functions equal `forsSign` and `forsVerify` |
+| `wots.unrank.spec` | `wots::unrank` is total, equals `wotsMtUnrank`, and each digit is at most 4 |
+| `wots.public_key.spec`, `wots.sign.spec`, `wots.public_key_from_signature.spec` | The WOTS-MT functions equal `wotsPk`, `wotsSign` and `wotsVerifyPk` |
+| `merkle.root_from_path.spec`, `merkle.treehash_step.spec`, `PassInv.final_levels` | The Merkle functions equal `rootFromPath`, `merkleLevels` and `authPath` |
+| `digest.message_digest.spec` | The message digest equals `hMsg` |
 | `digest.parse.spec` | For each `x : [u8; 32]`, `parse x` returns `s`. The values of `s.leaves` are `(Blincs.parse (bytesOf x)).1`. The value of `s.slot` is `(Blincs.parse (bytesOf x)).2` |
 | `tweak.Tweak.new.spec` | `Tweak::new(domain, payload)` is `tDom domain ||| payload`, for `1 ≤ domain ≤ 12` and `payload < 2^54` |
 | `tweak.K_MSG.spec`, `tweak.H_MSG_FIN.spec`, `tweak.KDF_SALT.spec`, `tweak.SK_PRF.spec` | The constant is `tKMsg`, `tHMsgFin`, `tKdfSalt`, `tSkPrf` |

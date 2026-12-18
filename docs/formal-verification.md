@@ -1,76 +1,93 @@
-# Formal verification plan
+# Formal verification
 
 Goal: one machine-checked chain from the security theorem of SLINCS-128 down
 to the Rust source of this crate.
 
 ## Status
 
-| Link | Statement | Status |
-|---|---|---|
-| 1 | Security: MU-SUF-CMA of the scheme over two arbitrary functions `H` and `D` | Proved in `blincs-paper/lean` (Lean 4, with a HOL Light mirror) |
-| 2 | BLAKE3: one keyed compression at counter `t` is the keyed XOF at byte `64t` | Proved in the BLAKE3-Servil repository (`OneBlock.window`) |
-| 3 | Byte-level specification (Level 2) is equal to the structural model (Level 1) | To do |
-| 4 | Level 2 gives the vectors of the specification | To do |
-| 5 | This crate is equal to Level 2, function by function | To do |
-| 6 | Tweak packing and selector parsing of this crate | Proved for the Rust code with Kani (`src/proofs.rs`) |
-| 7 | Arithmetic of WOTS-MT unranking stays below `2^62` | Exhaustive test over all reachable states (`wots::tests`) |
+| Link | Statement | Status | Location |
+|---|---|---|---|
+| 1 | Security: MU-SUF-CMA of the scheme over two arbitrary functions `H` and `D` | Proved | `blincs-paper/lean` |
+| 2 | The byte-level Lean specification (Level 2) gives the vectors of the specification | 173 checks pass | `lean/`, `lake exe kat` |
+| 3 | Level 2 `keyGenInternal`, `signInternal` and `verify` are equal to the model of the security proof (Level 1) | Proved | `lean-security/` |
+| 4 | The security bound holds for Level 2, for a signer with or without a layer-2 cache, for the BLAKE3 primitives | Proved | `lean-security/`, `blincs_cache_capped_mu_suf_cma` |
+| 5 | `hazmat::verify`, `hazmat::sign` and `hazmat::keygen` of this crate are equal to Level 2 | Proved, with the hypothesis `HashRefines` | `lean-extracted/` |
+| 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`) | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides | `src/hash.rs` |
+| 7 | One theorem that states the security bound for the Rust functions | To do | |
+| 8 | Tweak packing and selector parsing | Also proved for the Rust code with Kani | `src/proofs.rs` |
+
+Each Lean package builds with zero `sorry`. Each theorem of links 3, 4 and 5
+depends on the axioms `propext`, `Classical.choice` and `Quot.sound` only.
+
+## The three top theorems of link 5
+
+`p` is the pair of hash primitives of Level 2. `HashRefines p` says that the
+four functions of the Rust module `hash` compute `p`.
+
+- `hazmat.verify.spec`: for each key, message and signature, `hazmat::verify`
+  returns `Ok(())` exactly when `Blincs.verify` accepts.
+- `hazmat.sign.spec`: for each seed, valid layer-2 slice, message below `2^64`
+  bytes and `opt_rand`, `hazmat::sign` returns `Ok(sig)` exactly when
+  `Blincs.signInternal` gives `sig`, and an error exactly when it gives no signature.
+- `hazmat.keygen.spec`: for each seed and `h_min ≤ 14`, `hazmat::keygen` writes
+  the cache of `Blincs.keyGenInternal`, and its first node is the root of the
+  public key. For a buffer of a different length it gives the length error and
+  the buffer keeps its value.
 
 ## Design: cut the proof at the hash boundary
 
 The specification defines the scheme as `SLINCS-128[PRF, THF, MSG]`: the scheme
-logic is generic in its three primitives. The existing security proof uses the
-same cut. It holds for each pair of functions `H` (short tweakable hash) and
-`D` (message hash).
+logic is generic in its three primitives. The security proof uses the same
+cut. It holds for each pair of functions `H` (short tweakable hash) and `D`
+(message hash).
 
-The refinement proof uses this cut too. Each proof about the scheme logic
-treats `H` and `D` as opaque functions. BLAKE3 is proved one time, and no
-other proof opens it. No proof step computes a hash.
-
+The refinement proofs use this cut too. Each proof about the scheme logic
+treats `H` and `D` as opaque functions, and no proof step computes a hash.
 In this crate, the cut is the module `hash`. The other modules call only the
 four functions `prf`, `thf32`, `thf16` and `msg`.
 
 ```mermaid
 flowchart TD
-  A["Security theorem<br/>for all H, D (exists)"] --> B["Level 1: structural model (exists)"]
-  B -->|"link 3: Level 2 = Level 1, hash-free"| C["Level 2: byte-level algorithms of the specification, over H, D"]
-  C -->|"link 5: Aeneas, one theorem for each function"| D["blincs-ref: scheme modules"]
-  E["BLAKE3 Lean specification (exists)"] -->|"link 2: OneBlock.window"| F["H = keyed XOF at 64t, D = keyed hash"]
-  F -->|"instantiate"| A
-  C -->|"link 4: compiled Lean"| K["Vectors of Section 6"]
-  D -.->|"link 6, 7: Kani and tests, independent"| D
+  A["Security theorem<br/>for all H, D (blincs-paper)"] --> B["Level 1: model of the proof"]
+  B -->|"link 3: equal (lean-security)"| C["Level 2: byte-level algorithms over H, D (lean)"]
+  C -->|"link 5: equal, by Aeneas (lean-extracted)"| D["blincs-ref: hazmat::keygen, sign, verify"]
+  C -->|"link 2: compiled Lean"| K["Vectors of Section 6"]
+  E["BLAKE3 Lean specification"] -->|"instance of H, D"| C
+  D -.->|"link 6: assumption HashRefines"| E
 ```
 
-## Work packages
+## How the Rust code becomes Lean
 
-1. **Level 2 specification in Lean 4.** Byte-level `verify`, `verifyCore`,
-   `signInternal`, `keyGenInternal`, `parse`, iterative `unrankComb` and 64-bit
-   tweak packing, over the parameters `H` and `D`. Compile it and run the
-   vectors of Section 6.
-2. **Level 2 = Level 1.** Reuse the existing lemmas for tweak injectivity,
-   unranking, Merkle paths, codecs and the lazy signer.
-3. **Verifier first.** Extract `hazmat::verify` and its callees in `fors`,
-   `hypertree`, `merkle`, `wots` and `digest` with Charon and Aeneas. Prove equality with Level 2.
-   The verifier has 560 hash calls and no secret, and each user depends on it.
-4. **Signer and key generation.** Same method. Loop invariants replace
-   unrolling: the proof size is independent of the 5,079,039 compressions.
-5. **BLAKE3.** Bind the `hash` module to the BLAKE3 Lean specification.
+Charon and Aeneas translate the Rust source to pure Lean functions. The script
+`lean-extracted/extract.sh` makes the translation with pinned tool versions.
+The plumbing functions use index loops and the step function
+`merkle::treehash_step`, because Aeneas translates these forms.
+
+The translation covers the call graph of the three `hazmat` functions, with
+debug assertions on. External functions of `core`, `subtle` and `zeroize` have
+hand-written Lean models in `lean-extracted/BlincsRef/FunsExternal.lean`.
 
 ## Why the signer self-check matters
 
-The signer runs the verifier on each new signature before release. After work
-package 3, each released signature is accepted by a verified verifier, also if
-the signer has a defect. Work package 4 then adds the proof that the signer
-uses its secrets as specified.
+The signer runs the verifier on each new signature before release. Thus each
+released signature is accepted by a verified verifier. Rule C3 of the layer-2
+cache relies on this check, as Table 5 of the specification permits.
 
-## Trusted base of the final claim
+## Limits of the claim
 
-The Rust compiler, Charon, Aeneas, the Lean kernel, and the fidelity of two
-Lean transcriptions (BLINCS and BLAKE3). Side channels, the random number
-generator and the compiled binary are outside the claim.
-
-## Run the checks
-
-```sh
-cargo kani --all-features   # 10 harnesses
-cargo test --all-features   # vectors, counts, exhaustive arithmetic check
-```
+- **Hash seam.** `HashRefines` is an assumption about the `blake3` crate and
+  `src/hash.rs`. A proof of it is future work.
+- **Composition.** Links 4 and 5 are in two Lean packages. They refer to the
+  same Level 2 functions. A single theorem about the Rust functions is future work.
+- **Key types.** The proofs cover the module `hazmat`. The types `SigningKey`,
+  `VerifyingKey` and `Layer2Cache`, the random number generator, and
+  `Layer2::new` are outside the translation.
+- **Cache source.** The security bound covers a cache that key generation
+  made for the same seed. For a cache from a different source, rules C1 and C2
+  and the self-check apply.
+- **Models.** The Lean models of `subtle`, `zeroize` and the `core` helpers
+  are trusted definitions.
+- **Trusted tools.** The Rust compiler, Charon, Aeneas, the Lean kernel, and
+  the fidelity of the Level 1 model and of the BLAKE3 Lean specification.
+- **Outside the claim.** Side channels, timing, fault injection and the
+  compiled binary.
