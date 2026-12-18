@@ -93,7 +93,7 @@ jobs:
         with:
           lake-package-directory: lean-extracted
       - name: The proofs are complete
-        run: "! grep -rnw sorry --include='*.lean' lean/Blincs lean-extracted/BlincsRef lean-security/BlincsSecurity"
+        run: "! grep -rnw sorry --include='*.lean' lean/Blincs lean-extracted/BlincsRef lean-security/BlincsSecurity lean-chain/BlincsChain"
 
   # The link from the Lean specification to the security proof.
   lean-security:
@@ -103,3 +103,15 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: lean-security
+
+  # The security bound for the Rust functions. It uses the builds of the two packages above.
+  lean-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean-security
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean-chain

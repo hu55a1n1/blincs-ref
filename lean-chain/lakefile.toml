@@ -1,0 +1,15 @@
+name = "blincsChain"
+defaultTargets = ["BlincsChain"]
+
+# Link 5: the Aeneas translation of the Rust crate and its refinement proofs.
+[[require]]
+name = "blincs_extracted"
+path = "../lean-extracted"
+
+# Links 3 and 4: the security bound for the Level 2 specification.
+[[require]]
+name = "blincsSecurity"
+path = "../lean-security"
+
+[[lean_lib]]
+name = "BlincsChain"

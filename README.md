@@ -110,6 +110,7 @@ specification. The proofs take one assumption: the module `hash` computes the BL
 - `lean/`: the Lean specification, with a runner for the vectors of the specification.
 - `lean-extracted/`: the translation of the Rust code by Aeneas, and the equality proofs.
 - `lean-security/`: the link from the Lean specification to the security proof.
+- `lean-chain/`: the security bound stated for the three Rust functions.
 
 [`docs/formal-verification.md`] gives the statements, the status and the limits of the claim.
 Bounded model checking harnesses for [Kani] are in `src/proofs.rs`.

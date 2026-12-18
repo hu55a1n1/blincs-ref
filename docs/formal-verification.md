@@ -13,10 +13,10 @@ to the Rust source of this crate.
 | 4 | The security bound holds for Level 2, for a signer with or without a layer-2 cache, for the BLAKE3 primitives | Proved | `lean-security/`, `blincs_cache_capped_mu_suf_cma` |
 | 5 | `hazmat::verify`, `hazmat::sign` and `hazmat::keygen` of this crate are equal to Level 2 | Proved, with the hypothesis `HashRefines` | `lean-extracted/` |
 | 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`) | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides | `src/hash.rs` |
-| 7 | One theorem that states the security bound for the Rust functions | To do | |
+| 7 | The security bound holds for the Rust functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` | Proved, with the hypothesis `HashRefines` | `lean-chain/`, `rust_cache_capped_mu_suf_cma` |
 | 8 | Tweak packing and selector parsing | Also proved for the Rust code with Kani | `src/proofs.rs` |
 
-Each Lean package builds with zero `sorry`. Each theorem of links 3, 4 and 5
+Each Lean package builds with zero `sorry`. Each theorem of links 3, 4, 5 and 7
 depends on the axioms `propext`, `Classical.choice` and `Quot.sound` only.
 
 ## The three top theorems of link 5
@@ -33,6 +33,14 @@ four functions of the Rust module `hash` compute `p`.
   the cache of `Blincs.keyGenInternal`, and its first node is the root of the
   public key. For a buffer of a different length it gives the length error and
   the buffer keeps its value.
+
+## The end-to-end theorem of link 7
+
+`rust_cache_capped_mu_suf_cma` in `lean-chain/` has the form of the security
+theorem of `blincs-paper`. Its forgery event uses only the Aeneas translations
+of the three Rust functions: the public keys and caches come from
+`hazmat::keygen`, the signatures from `hazmat::sign`, and acceptance is
+`hazmat::verify`. `rust_capped_mu_suf_cma` is the form for a signer with no cache.
 
 ## Design: cut the proof at the hash boundary
 
@@ -77,8 +85,9 @@ cache relies on this check, as Table 5 of the specification permits.
 
 - **Hash seam.** `HashRefines` is an assumption about the `blake3` crate and
   `src/hash.rs`. A proof of it is future work.
-- **Composition.** Links 4 and 5 are in two Lean packages. They refer to the
-  same Level 2 functions. A single theorem about the Rust functions is future work.
+- **Game.** In the theorem of link 7, the game samples the seeds and `opt_rand`
+  uniformly, as the security proof does. The Rust code enters through the
+  three `hazmat` functions. The theorem also takes the hypothesis that `usize` has 64 bits.
 - **Key types.** The proofs cover the module `hazmat`. The types `SigningKey`,
   `VerifyingKey` and `Layer2Cache`, the random number generator, and
   `Layer2::new` are outside the translation.
