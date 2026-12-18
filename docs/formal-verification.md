@@ -12,11 +12,12 @@ to the Rust source of this crate.
 | 3 | Level 2 `keyGenInternal`, `signInternal` and `verify` are equal to the model of the security proof (Level 1) | Proved | `lean-security/` |
 | 4 | The security bound holds for Level 2, for a signer with or without a layer-2 cache, for the BLAKE3 primitives | Proved | `lean-security/`, `blincs_cache_capped_mu_suf_cma` |
 | 5 | `hazmat::verify`, `hazmat::sign` and `hazmat::keygen` of this crate are equal to Level 2 | Proved, with the hypothesis `HashRefines` | `lean-extracted/` |
+| 5a | `VerifyingKey`, `Signature`, `SigningKey`, `Layer2Cache` and `Layer2::new` are wrappers of the functions of link 5 | Proved | `lean-extracted/`, `Proofs/Api*.lean` |
 | 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`) | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides | `src/hash.rs` |
 | 7 | The security bound holds for the Rust functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` | Proved, with the hypothesis `HashRefines` | `lean-chain/`, `rust_cache_capped_mu_suf_cma` |
 | 8 | Tweak packing and selector parsing | Also proved for the Rust code with Kani | `src/proofs.rs` |
 
-Each Lean package builds with zero `sorry`. Each theorem of links 3, 4, 5 and 7
+Each Lean package builds with zero `sorry`. Each theorem of links 3, 4, 5, 5a and 7
 depends on the axioms `propext`, `Classical.choice` and `Quot.sound` only.
 
 ## The three top theorems of link 5
@@ -71,8 +72,8 @@ Charon and Aeneas translate the Rust source to pure Lean functions. The script
 The plumbing functions use index loops and the step function
 `merkle::treehash_step`, because Aeneas translates these forms.
 
-The translation covers the call graph of the three `hazmat` functions, with
-debug assertions on. External functions of `core`, `subtle` and `zeroize` have
+The translation covers the public API of the crate with the features `alloc`
+and `hazmat`, with debug assertions on. External functions of `core`, `subtle` and `zeroize` have
 hand-written Lean models in `lean-extracted/BlincsRef/FunsExternal.lean`.
 
 ## Why the signer self-check matters
@@ -88,9 +89,11 @@ cache relies on this check, as Table 5 of the specification permits.
 - **Game.** In the theorem of link 7, the game samples the seeds and `opt_rand`
   uniformly, as the security proof does. The Rust code enters through the
   three `hazmat` functions. The theorem also takes the hypothesis that `usize` has 64 bits.
-- **Key types.** The proofs cover the module `hazmat`. The types `SigningKey`,
-  `VerifyingKey` and `Layer2Cache`, the random number generator, and
-  `Layer2::new` are outside the translation.
+- **Key types.** The types `SigningKey`, `VerifyingKey`, `Signature` and
+  `Layer2Cache` are proved equal to the `hazmat` functions (link 5a). The
+  theorem of link 7 enters through the `hazmat` functions. The theorems about
+  a random number generator take the bytes of the generator as given. The
+  methods of the feature `getrandom` are outside the translation.
 - **Cache source.** The security bound covers a cache that key generation
   made for the same seed. For a cache from a different source, rules C1 and C2
   and the self-check apply.

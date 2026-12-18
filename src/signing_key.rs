@@ -75,10 +75,11 @@ impl SigningKey {
     #[cfg(feature = "alloc")]
     #[must_use]
     pub fn from_keypair_seed_with_cache(seed: &[u8; KEYPAIR_SEED_LEN], h_min: HMin) -> Self {
-        let mut cache = Layer2Cache::new(h_min);
-        hazmat::build_layer2(seed, h_min, &mut cache.nodes);
-        let mut key = Self::from_parts(seed, cache.node(TOP_HEIGHT, 0));
-        key.cache = Some(cache);
+        // The name `layer2_cache`: in the Lean translation, a local `cache` hides the module.
+        let mut layer2_cache = Layer2Cache::new(h_min);
+        hazmat::build_layer2(seed, h_min, &mut layer2_cache.nodes);
+        let mut key = Self::from_parts(seed, layer2_cache.node(TOP_HEIGHT, 0));
+        key.cache = Some(layer2_cache);
         key
     }
 
@@ -130,11 +131,11 @@ impl SigningKey {
     /// Returns [`Error::InvalidCache`] if the root of the cache is not the
     /// root of the verifying key (rule C1).
     #[cfg(feature = "alloc")]
-    pub fn with_layer2_cache(mut self, cache: Layer2Cache) -> Result<Self, Error> {
-        if cache.node(TOP_HEIGHT, 0) != self.verifying_key.root {
+    pub fn with_layer2_cache(mut self, layer2_cache: Layer2Cache) -> Result<Self, Error> {
+        if layer2_cache.node(TOP_HEIGHT, 0) != self.verifying_key.root {
             return Err(Error::InvalidCache);
         }
-        self.cache = Some(cache);
+        self.cache = Some(layer2_cache);
         Ok(self)
     }
 
@@ -153,10 +154,21 @@ impl SigningKey {
         message: &[&[u8]],
         opt_rand: &Bytes32,
     ) -> Result<Signature, Error> {
-        let root = [self.verifying_key.root];
-        let layer2 = Layer2(&root);
+        // An early return: Aeneas does not join two branches that borrow different nodes.
         #[cfg(feature = "alloc")]
-        let layer2 = self.cache.as_ref().map_or(layer2, Layer2Cache::as_layer2);
+        if let Some(layer2_cache) = &self.cache {
+            return self.sign_with(layer2_cache.as_layer2(), message, opt_rand);
+        }
+        self.sign_with(Layer2(&[self.verifying_key.root]), message, opt_rand)
+    }
+
+    /// `Sign_internal` with the layer-2 nodes `layer2`.
+    fn sign_with(
+        &self,
+        layer2: Layer2<'_>,
+        message: &[&[u8]],
+        opt_rand: &Bytes32,
+    ) -> Result<Signature, Error> {
         hazmat::sign(&self.seed, layer2, message, opt_rand).map(Signature).map_err(|error| {
             match error {
                 SignError::Layer2Mismatch => self.layer2_error(),

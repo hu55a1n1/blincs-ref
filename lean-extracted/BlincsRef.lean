@@ -20,7 +20,13 @@ import BlincsRef.Proofs.HypertreeVerify
 import BlincsRef.Proofs.Verify
 import BlincsRef.Proofs.SignLen
 import BlincsRef.Proofs.Layer2
+import BlincsRef.Proofs.Layer2New
 import BlincsRef.Proofs.Keygen
 import BlincsRef.Proofs.HypertreeSign
 import BlincsRef.Proofs.SignTop
 import BlincsRef.Proofs.Sign
+import BlincsRef.Proofs.ApiVerifyingKey
+import BlincsRef.Proofs.ApiSignature
+import BlincsRef.Proofs.ApiSigningKey
+import BlincsRef.Proofs.ApiCache
+import BlincsRef.Proofs.ApiRng

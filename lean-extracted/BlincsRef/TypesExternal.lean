@@ -27,3 +27,9 @@ def subtle.Choice : Type := Bool
     Model: the wrapped value. The Rust type adds only a zero-fill on drop. -/
 @[reducible, rust_type "zeroize::Zeroizing"]
 def zeroize.Zeroizing (Z : Type u) : Type u := Z
+
+/-- [signature::error::Error]
+    Model: a type with one value. The Rust type gives no information about the cause to the
+    code of this crate. -/
+@[reducible, rust_type "signature::error::Error"]
+def signature.error.Error : Type := Unit

@@ -20,21 +20,25 @@ CHARON="$(build charon)/bin/charon"
 AENEAS="$(build aeneas)/bin/aeneas"
 
 # Charon: Rust to LLBC.
-# Roots: the three hazmat functions, and all functions of the scheme modules.
+# Roots: each public item of the crate, and all functions of the scheme modules.
+# Features: `alloc` and `hazmat`. The module `hazmat` has the same code with and without `alloc`.
 # Opaque: the module `hash`, which is the seam to BLAKE3.
+# Excluded: the `Debug`, `Display` and `Hash` impls. They compute no key and no signature.
 cd "$CRATE"
 "$CHARON" cargo --preset aeneas \
-  --start-from 'crate::hazmat::sign' \
-  --start-from 'crate::hazmat::keygen' \
-  --start-from 'crate::hazmat::verify' \
+  --start-from-pub \
+  --start-from 'crate::hazmat::_' \
   --start-from 'crate::tweak::_' \
   --start-from 'crate::merkle::_' \
   --start-from 'crate::fors::_' \
   --start-from 'crate::wots::_' \
   --start-from 'crate::hypertree::_' \
   --opaque 'crate::hash::_' \
+  --exclude '{impl core::fmt::Debug for _}' \
+  --exclude '{impl core::fmt::Display for _}' \
+  --exclude '{impl core::hash::Hash for _}' \
   --dest-file "$TMP/blincs_ref.llbc" \
-  -- --no-default-features --features hazmat
+  -- --no-default-features --features alloc,hazmat
 
 # Aeneas: LLBC to Lean. `-filter-trait-methods` removes the trait methods that the Lean model
 # of a trait in the Aeneas library does not have (`Iterator::zip`, `Iterator::rev`).

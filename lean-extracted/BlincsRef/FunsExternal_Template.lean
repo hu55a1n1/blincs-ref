@@ -44,6 +44,13 @@ axiom Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter.into_iter
   {T : Type _} {N : Std.Usize} :
   Array T N → Result (core.array.iter.IntoIter T N)
 
+/-- [core::bool::{bool}::then_some]:
+    Source: '/rustc/library/core/src/bool.rs', lines 38:4-38:72
+    Name pattern: [core::bool::{bool}::then_some]
+    Visibility: public -/
+@[rust_fun "core::bool::{bool}::then_some"]
+axiom core.bool.Bool.then_some {T : Type _} : Bool → T → Result (Option T)
+
 /-- [core::iter::range::{impl core::iter::traits::iterator::Iterator<A> for core::ops::range::RangeFrom<A>}::next]:
     Source: '/rustc/library/core/src/iter/range.rs', lines 1360:4-1360:35
     Name pattern: [core::iter::range::{core::iter::traits::iterator::Iterator<core::ops::range::RangeFrom<@A>, @A>}::next]
@@ -62,6 +69,32 @@ axiom core.ops.range.RangeFrom.Insts.CoreIterTraitsIteratorIterator.next
 @[rust_fun "core::num::{usize}::ilog2"]
 axiom core.num.Usize.ilog2 : Std.Usize → Result Std.U32
 
+/-- [core::ops::range::{core::ops::range::RangeInclusive<Idx>}::contains]:
+    Source: '/rustc/library/core/src/ops/range.rs', lines 538:4-541:44
+    Name pattern: [core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::contains]
+    Visibility: public -/
+@[rust_fun
+  "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::contains"]
+axiom core.ops.range.RangeInclusive.contains
+  {Idx : Type _} {U : Type _} (cmpPartialOrdInst : core.cmp.PartialOrd Idx Idx)
+  (cmpPartialOrdInst1 : core.cmp.PartialOrd Idx U) (cmpPartialOrdInst2 :
+  core.cmp.PartialOrd U Idx) :
+  core.ops.range.RangeInclusive Idx → U → Result Bool
+
+/-- [core::option::{core::option::Option<T>}::as_ref]:
+    Source: '/rustc/library/core/src/option.rs', lines 743:4-743:44
+    Name pattern: [core::option::{core::option::Option<@T>}::as_ref]
+    Visibility: public -/
+@[rust_fun "core::option::{core::option::Option<@T>}::as_ref"]
+axiom core.option.Option.as_ref {T : Type _} : Option T → Result (Option T)
+
+/-- [core::panicking::panic_const::panic_const_shl_overflow]:
+    Source: '/rustc/library/core/src/panicking.rs', lines 173:12-173:37; this code is generated from a macro invocation at: '/rustc/library/core/src/panicking.rs', lines 188:4-207:5
+    Name pattern: [core::panicking::panic_const::panic_const_shl_overflow]
+    Visibility: public -/
+@[rust_fun "core::panicking::panic_const::panic_const_shl_overflow"]
+axiom core.panicking.panic_const.panic_const_shl_overflow : Result Never
+
 /-- [core::slice::{[T]}::as_chunks]:
     Source: '/rustc/library/core/src/slice/mod.rs', lines 1419:4-1419:96
     Name pattern: [core::slice::{[@T]}::as_chunks]
@@ -78,6 +111,13 @@ axiom core.slice.Slice.as_chunks
 @[rust_fun "core::slice::{[[@T; @N]]}::as_flattened"]
 axiom core.slice.SliceArray.as_flattened
   {T : Type _} {N : Std.Usize} : Slice (Array T N) → Result (Slice T)
+
+/-- [signature::error::{signature::error::Error}::new]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0/src/error.rs', lines 34:4-34:24
+    Name pattern: [signature::error::{signature::error::Error}::new]
+    Visibility: public -/
+@[rust_fun "signature::error::{signature::error::Error}::new"]
+axiom signature.error.Error.new : Result signature.error.Error
 
 /-- [subtle::{impl core::convert::From<subtle::Choice> for bool}::from]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 153:4-153:35
@@ -130,6 +170,16 @@ axiom zeroize.Zeroizing.new
   {Z : Type _} (ZeroizeInst : zeroize.Zeroize Z) :
   Z → Result (zeroize.Zeroizing Z)
 
+/-- [zeroize::{impl core::clone::Clone for zeroize::Zeroizing<Z>}::clone]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/lib.rs', lines 606:4-606:27
+    Name pattern: [zeroize::{core::clone::Clone<zeroize::Zeroizing<@Z>>}::clone]
+    Visibility: public -/
+@[rust_fun "zeroize::{core::clone::Clone<zeroize::Zeroizing<@Z>>}::clone"]
+axiom zeroize.Zeroizing.Insts.CoreCloneClone.clone
+  {Z : Type _} (ZeroizeInst : zeroize.Zeroize Z) (corecloneCloneInst :
+  core.clone.Clone Z) :
+  zeroize.Zeroizing Z → Result (zeroize.Zeroizing Z)
+
 /-- [zeroize::{impl core::ops::deref::Deref<Z> for zeroize::Zeroizing<Z>}::deref]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/lib.rs', lines 634:4-634:25
     Name pattern: [zeroize::{core::ops::deref::Deref<zeroize::Zeroizing<@Z>, @Z>}::deref]
@@ -149,6 +199,17 @@ axiom zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref
 axiom zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut
   {Z : Type _} (ZeroizeInst : zeroize.Zeroize Z) :
   zeroize.Zeroizing Z → Result (Z × (Z → zeroize.Zeroizing Z))
+
+/-- [zeroize::{impl core::convert::AsMut<T> for zeroize::Zeroizing<Z>}::as_mut]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/lib.rs', lines 666:4-666:34
+    Name pattern: [zeroize::{core::convert::AsMut<zeroize::Zeroizing<@Z>, @T>}::as_mut]
+    Visibility: public -/
+@[rust_fun
+  "zeroize::{core::convert::AsMut<zeroize::Zeroizing<@Z>, @T>}::as_mut"]
+axiom zeroize.Zeroizing.Insts.CoreConvertAsMut.as_mut
+  {T : Type _} {Z : Type _} (coreconvertAsMutInst : core.convert.AsMut Z T)
+  (ZeroizeInst : zeroize.Zeroize Z) :
+  zeroize.Zeroizing Z → Result (T × (T → zeroize.Zeroizing Z))
 
 /-- [blincs_ref::hash::msg]:
     Source: 'src/hash.rs', lines 53:0-65:1 -/

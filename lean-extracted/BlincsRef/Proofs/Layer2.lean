@@ -8,8 +8,8 @@ The Rust functions are `HMin::node_count`, `Layer2::root`, `Layer2::h_min`, `Lay
 `slot` and `split_seed`. The specification items are `Blincs.topHeapSlot` and `Blincs.Cache` in
 `lean/Blincs/Hypertree.lean`.
 
-The translation has no function for `Layer2::new`: the roots of the extraction do not reach it.
-`Layer2Valid` states the condition that `Layer2::new` checks. -/
+`Layer2Valid` states the condition that `Layer2::new` checks. The theorem
+`hazmat.Layer2.new.spec` in `Layer2New.lean` proves this. -/
 
 open Aeneas Aeneas.Std Result
 

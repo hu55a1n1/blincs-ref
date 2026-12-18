@@ -56,6 +56,42 @@ def core.ops.range.RangeFrom.Insts.CoreIterTraitsIteratorIterator.next
   | none => fail .panic
   | some n => ok (some r.start, ⟨n⟩)
 
+/-- [core::bool::{bool}::then_some] -/
+@[rust_fun "core::bool::{bool}::then_some"]
+def core.bool.Bool.then_some {T : Type _} (b : Bool) (t : T) : Result (Option T) :=
+  ok (if b then some t else none)
+
+/-- [core::ops::range::{core::ops::range::RangeInclusive<Idx>}::contains]
+    `start ≤ item`, and then `item ≤ end`. For an exhausted range the second test is
+    `item < end`, as in Rust. -/
+@[rust_fun
+  "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::contains"]
+def core.ops.range.RangeInclusive.contains
+  {Idx : Type _} {U : Type _} (cmpPartialOrdInst : core.cmp.PartialOrd Idx Idx)
+  (cmpPartialOrdInst1 : core.cmp.PartialOrd Idx U) (cmpPartialOrdInst2 :
+  core.cmp.PartialOrd U Idx)
+  (r : core.ops.range.RangeInclusive Idx) (item : U) : Result Bool := do
+  let a ← cmpPartialOrdInst1.le r.start item
+  if a then
+    if r.exhausted then cmpPartialOrdInst2.lt item r.«end»
+    else cmpPartialOrdInst2.le item r.«end»
+  else ok false
+
+/-- [core::option::{core::option::Option<T>}::as_ref] -/
+@[rust_fun "core::option::{core::option::Option<@T>}::as_ref"]
+def core.option.Option.as_ref {T : Type _} (o : Option T) : Result (Option T) :=
+  ok o
+
+/-- [core::panicking::panic_const::panic_const_shl_overflow] -/
+@[rust_fun "core::panicking::panic_const::panic_const_shl_overflow"]
+def core.panicking.panic_const.panic_const_shl_overflow : Result Never :=
+  fail .panic
+
+/-- [signature::error::{signature::error::Error}::new] -/
+@[rust_fun "signature::error::{signature::error::Error}::new"]
+def signature.error.Error.new : Result signature.error.Error :=
+  ok ()
+
 /-- [core::num::{usize}::ilog2]
     The base 2 logarithm, rounded down. Fails for 0, as Rust does. -/
 @[rust_fun "core::num::{usize}::ilog2"]
@@ -182,6 +218,25 @@ def zeroize.Zeroizing.Insts.CoreOpsDerefDerefMut.deref_mut
   {Z : Type _} (ZeroizeInst : zeroize.Zeroize Z) (z : zeroize.Zeroizing Z) :
   Result (Z × (Z → zeroize.Zeroizing Z)) :=
   ok (z, fun z' => z')
+
+/-- [zeroize::{impl Clone for Zeroizing<Z>}::clone]
+    Clones the wrapped value. -/
+@[rust_fun "zeroize::{core::clone::Clone<zeroize::Zeroizing<@Z>>}::clone"]
+def zeroize.Zeroizing.Insts.CoreCloneClone.clone
+  {Z : Type _} (ZeroizeInst : zeroize.Zeroize Z) (corecloneCloneInst :
+  core.clone.Clone Z) (z : zeroize.Zeroizing Z) :
+  Result (zeroize.Zeroizing Z) :=
+  corecloneCloneInst.clone z
+
+/-- [zeroize::{impl AsMut<T> for Zeroizing<Z>}::as_mut]
+    `as_mut` of the wrapped value. -/
+@[rust_fun
+  "zeroize::{core::convert::AsMut<zeroize::Zeroizing<@Z>, @T>}::as_mut"]
+def zeroize.Zeroizing.Insts.CoreConvertAsMut.as_mut
+  {T : Type _} {Z : Type _} (coreconvertAsMutInst : core.convert.AsMut Z T)
+  (ZeroizeInst : zeroize.Zeroize Z) (z : zeroize.Zeroizing Z) :
+  Result (T × (T → zeroize.Zeroizing Z)) :=
+  coreconvertAsMutInst.as_mut z
 
 /-! ## Part 2: the hash seam
 

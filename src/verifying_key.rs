@@ -55,13 +55,14 @@ impl TryFrom<&[u8]> for VerifyingKey {
 }
 
 impl MultipartVerifier<Signature> for VerifyingKey {
-    /// Verifies `signature` for the concatenation of `message`.
+    /// Verifies `candidate` for the concatenation of `message`.
+    // The name `candidate`: in the Lean translation, a local `signature` hides the crate.
     fn multipart_verify(
         &self,
         message: &[&[u8]],
-        signature: &Signature,
+        candidate: &Signature,
     ) -> Result<(), signature::Error> {
-        if hazmat::verify_parts(&self.public_seed, &self.root, message, &signature.0) {
+        if hazmat::verify_parts(&self.public_seed, &self.root, message, &candidate.0) {
             Ok(())
         } else {
             Err(signature::Error::new())
@@ -70,7 +71,7 @@ impl MultipartVerifier<Signature> for VerifyingKey {
 }
 
 impl Verifier<Signature> for VerifyingKey {
-    fn verify(&self, message: &[u8], signature: &Signature) -> Result<(), signature::Error> {
-        self.multipart_verify(&[message], signature)
+    fn verify(&self, message: &[u8], candidate: &Signature) -> Result<(), signature::Error> {
+        self.multipart_verify(&[message], candidate)
     }
 }

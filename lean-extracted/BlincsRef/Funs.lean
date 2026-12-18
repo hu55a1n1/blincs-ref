@@ -27,6 +27,17 @@ noncomputable section
 
 namespace blincs_ref
 
+/-- Trait implementation: [core::array::equality::{impl core::cmp::PartialEq<[U; N]> for [T; N]}]
+    Source: '/rustc/library/core/src/array/equality.rs', lines 5:0-7:28
+    Name pattern: [core::cmp::PartialEq<[@T; @N], [@U; @N]>] -/
+@[reducible, rust_trait_impl "core::cmp::PartialEq<[@T; @N], [@U; @N]>"]
+def Array.Insts.CoreCmpPartialEqArray {T : Type _} {U : Type _} (N : Std.Usize)
+  (cmpPartialEqInst : core.cmp.PartialEq T U) : core.cmp.PartialEq (Array T N)
+  (Array U N) := {
+  eq := core.array.equality.PartialEqArray.eq cmpPartialEqInst
+  ne := core.array.equality.PartialEqArray.ne cmpPartialEqInst
+}
+
 /-- Trait implementation: [core::array::iter::{impl core::iter::traits::iterator::Iterator<T> for core::array::iter::IntoIter<T, N>}]
     Source: '/rustc/library/core/src/array/iter.rs', lines 241:0-241:51
     Name pattern: [core::iter::traits::iterator::Iterator<core::array::iter::IntoIter<@T, @N>, @T>] -/
@@ -123,6 +134,226 @@ def Array.Insts.ZeroizeZeroize {Z : Type _} (N : Std.Usize) (ZeroizeInst :
   zeroize.Zeroize Z) : zeroize.Zeroize (Array Z N) := {
   zeroize := Array.Insts.ZeroizeZeroize.zeroize ZeroizeInst
 }
+
+/-- [blincs_ref::cache::{impl core::clone::Clone for blincs_ref::cache::Layer2Cache}::clone]:
+    Source: 'src/cache.rs', lines 18:9-18:14
+    Visibility: public -/
+def cache.Layer2Cache.Insts.CoreCloneClone.clone
+  (self : cache.Layer2Cache) : Result cache.Layer2Cache := do
+  let v ←
+    alloc.vec.CloneVec.clone (core.clone.CloneArray 16#usize
+      core.clone.CloneU8) self.nodes
+  ok { nodes := v }
+
+/-- [blincs_ref::cache::{impl core::cmp::PartialEq<blincs_ref::cache::Layer2Cache> for blincs_ref::cache::Layer2Cache}::eq]:
+    Source: 'src/cache.rs', lines 18:23-18:32
+    Visibility: public -/
+def cache.Layer2Cache.Insts.CoreCmpPartialEqLayer2Cache.eq
+  (self : cache.Layer2Cache) (other : cache.Layer2Cache) : Result Bool := do
+  alloc.vec.partial_eq.PartialEqVec.eq (Array.Insts.CoreCmpPartialEqArray
+    16#usize core.cmp.PartialEqU8) self.nodes other.nodes
+
+/-- [blincs_ref::cache::{impl core::cmp::Eq for blincs_ref::cache::Layer2Cache}::assert_fields_are_eq]:
+    Source: 'src/cache.rs', lines 18:34-18:36
+    Visibility: public -/
+def cache.Layer2Cache.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : cache.Layer2Cache) : Result Unit := do
+  ok ()
+
+/-- [blincs_ref::params::HT_HEIGHTS]
+    Source: 'src/params.rs', lines 19:0-19:51 -/
+@[global_simps, irreducible]
+def params.HT_HEIGHTS : Array Std.U32 3#usize :=
+  Array.make 3#usize [ 8#u32, 8#u32, 14#u32 ]
+
+/-- [blincs_ref::params::TOP_HEIGHT]
+    Source: 'src/params.rs', lines 22:0-22:49 -/
+@[global_simps, irreducible]
+def params.TOP_HEIGHT : Result Std.U32 :=
+  Array.index_usize params.HT_HEIGHTS 2#usize
+
+/-- [blincs_ref::hazmat::{blincs_ref::hazmat::HMin}::node_count]:
+    Source: 'src/hazmat.rs', lines 51:4-53:5
+    Visibility: public -/
+def hazmat.HMin.node_count (self : hazmat.HMin) : Result Std.Usize := do
+  let i ← params.TOP_HEIGHT
+  let i1 ← i + 1#u32
+  let i2 ← lift (UScalar.cast .U32 self)
+  let i3 ← i1 - i2
+  let i4 ← 1#usize <<< i3
+  i4 - 1#usize
+
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::new]:
+    Source: 'src/cache.rs', lines 26:4-28:5 -/
+def cache.Layer2Cache.new
+  (h_min : hazmat.HMin) : Result cache.Layer2Cache := do
+  let a := Array.repeat 16#usize 0#u8
+  let i ← hazmat.HMin.node_count h_min
+  let v ←
+    alloc.vec.from_elem_global (core.clone.CloneArray 16#usize
+      core.clone.CloneU8) a i
+  ok { nodes := v }
+
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::as_layer2]:
+    Source: 'src/cache.rs', lines 32:4-34:5
+    Visibility: public -/
+def cache.Layer2Cache.as_layer2
+  (self : cache.Layer2Cache) : Result hazmat.Layer2 := do
+  let s := alloc.vec.Vec.deref self.nodes
+  ok s
+
+/-- [blincs_ref::hazmat::slot]:
+    Source: 'src/hazmat.rs', lines 112:0-114:1 -/
+def hazmat.slot (height : Std.U32) (index : Std.U32) : Result Std.Usize := do
+  let i ← params.TOP_HEIGHT
+  let i1 ← i - height
+  let i2 ← 1#usize <<< i1
+  let i3 ← lift (UScalar.cast .Usize index)
+  let i4 ← i2 + i3
+  i4 - 1#usize
+
+/-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::h_min]:
+    Source: 'src/hazmat.rs', lines 100:4-102:5
+    Visibility: public -/
+def hazmat.Layer2.h_min (self : hazmat.Layer2) : Result hazmat.HMin := do
+  let i ← params.TOP_HEIGHT
+  let i1 ← i + 1#u32
+  let i2 := Slice.len self
+  let i3 ← i2 + 1#usize
+  let i4 ← core.num.Usize.ilog2 i3
+  let i5 ← i1 - i4
+  let i6 ← lift (UScalar.cast .U8 i5)
+  ok i6
+
+/-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::node]:
+    Source: 'src/hazmat.rs', lines 105:4-108:5 -/
+def hazmat.Layer2.node
+  (self : hazmat.Layer2) (height : Std.U32) (index : Std.U32) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let h ← hazmat.Layer2.h_min self
+  let i ← core.convert.IntoFrom.into core.convert.FromU32U8 h
+  massert (height >= i)
+  let i1 ← params.TOP_HEIGHT
+  let i2 ← i1 - height
+  let i3 ← 1#u32 <<< i2
+  massert (index < i3)
+  let i4 ← hazmat.slot height index
+  Slice.index_usize self i4
+
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::node]:
+    Source: 'src/cache.rs', lines 37:4-39:5 -/
+def cache.Layer2Cache.node
+  (self : cache.Layer2Cache) (height : Std.U32) (index : Std.U32) :
+  Result (Array Std.U8 16#usize)
+  := do
+  let l ← cache.Layer2Cache.as_layer2 self
+  hazmat.Layer2.node l height index
+
+/-- [blincs_ref::hazmat::{impl core::convert::From<blincs_ref::hazmat::HMin> for u8}::from]:
+    Source: 'src/hazmat.rs', lines 68:4-70:5
+    Visibility: public -/
+def U8.Insts.CoreConvertFromHMin.from
+  (h_min : hazmat.HMin) : Result Std.U8 := do
+  ok h_min
+
+/-- Trait implementation: [blincs_ref::hazmat::{impl core::convert::From<blincs_ref::hazmat::HMin> for u8}]
+    Source: 'src/hazmat.rs', lines 67:0-71:1 -/
+@[reducible]
+def U8.Insts.CoreConvertFromHMin : core.convert.From Std.U8 hazmat.HMin := {
+  «from» := U8.Insts.CoreConvertFromHMin.from
+}
+
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::h_min]:
+    Source: 'src/cache.rs', lines 43:4-45:5
+    Visibility: public -/
+def cache.Layer2Cache.h_min (self : cache.Layer2Cache) : Result Std.U8 := do
+  let l ← cache.Layer2Cache.as_layer2 self
+  let h ← hazmat.Layer2.h_min l
+  core.convert.IntoFrom.into U8.Insts.CoreConvertFromHMin h
+
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::as_bytes]:
+    Source: 'src/cache.rs', lines 49:4-51:5
+    Visibility: public -/
+def cache.Layer2Cache.as_bytes
+  (self : cache.Layer2Cache) : Result (Slice Std.U8) := do
+  let s := alloc.vec.Vec.deref self.nodes
+  core.slice.SliceArray.as_flattened s
+
+/-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::new]:
+    Source: 'src/hazmat.rs', lines 86:4-90:5
+    Visibility: public -/
+def hazmat.Layer2.new
+  (nodes : Slice (Array Std.U8 16#usize)) : Result (Option hazmat.Layer2) := do
+  let i := Slice.len nodes
+  let slots ← i + 1#usize
+  let b ← core.num.Usize.is_power_of_two slots
+  let b1 ←
+    if b
+    then
+      do
+      let i1 ← params.TOP_HEIGHT
+      let i2 ← i1 + 1#u32
+      massert (i2 < 64#u32)
+      let i3 ← lift (Std.U32.wrapping_add i1 1#u32)
+      let i4 ← lift (Std.Usize.wrapping_shl 1#usize i3)
+      let ri ← core.ops.range.RangeInclusive.new 2#usize i4
+      core.ops.range.RangeInclusive.contains core.cmp.PartialOrdUsize
+        core.cmp.PartialOrdUsize core.cmp.PartialOrdUsize ri slots
+    else ok false
+  core.bool.Bool.then_some b1 nodes
+
+/-- [blincs_ref::cache::{blincs_ref::cache::Layer2Cache}::from_bytes]:
+    Source: 'src/cache.rs', lines 60:4-68:5
+    Visibility: public -/
+def cache.Layer2Cache.from_bytes
+  (bytes : Slice Std.U8) :
+  Result (core.result.Result cache.Layer2Cache error.Error)
+  := do
+  let (nodes, rest) ← core.slice.Slice.as_chunks 16#usize bytes
+  let b ← core.slice.Slice.is_empty rest
+  if b
+  then
+    let o ← hazmat.Layer2.new nodes
+    let r ← core.option.Option.ok_or o error.Error.InvalidCache
+    let cf ← core.result.Result.Insts.CoreOpsTry.branch r
+    match cf with
+    | core.ops.control_flow.ControlFlow.Continue _ =>
+      let v ←
+        alloc.slice.Slice.to_vec (core.clone.CloneArray 16#usize
+          core.clone.CloneU8) nodes
+      ok (core.result.Result.Ok { nodes := v })
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        cache.Layer2Cache (core.convert.FromSame error.Error) residual
+  else ok (core.result.Result.Err error.Error.InvalidCache)
+
+/-- [blincs_ref::cache::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::cache::Layer2Cache}::try_from]:
+    Source: 'src/cache.rs', lines 74:4-76:5
+    Visibility: public -/
+def cache.Layer2Cache.Insts.CoreConvertTryFromShared0SliceU8Error.try_from
+  (bytes : Slice Std.U8) :
+  Result (core.result.Result cache.Layer2Cache error.Error)
+  := do
+  cache.Layer2Cache.from_bytes bytes
+
+/-- [blincs_ref::digest::{impl core::cmp::PartialEq<blincs_ref::digest::Selectors> for blincs_ref::digest::Selectors}::eq]:
+    Source: 'src/digest.rs', lines 10:16-10:25
+    Visibility: public -/
+def digest.Selectors.Insts.CoreCmpPartialEqSelectors.eq
+  (self : digest.Selectors) (other : digest.Selectors) : Result Bool := do
+  if self.slot = other.slot
+  then
+    core.array.equality.PartialEqArray.eq core.cmp.PartialEqU32 self.leaves
+      other.leaves
+  else ok false
+
+/-- [blincs_ref::digest::{impl core::cmp::Eq for blincs_ref::digest::Selectors}::assert_fields_are_eq]:
+    Source: 'src/digest.rs', lines 10:27-10:29
+    Visibility: public -/
+def digest.Selectors.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : digest.Selectors) : Result Unit := do
+  ok ()
 
 /-- [blincs_ref::digest::{blincs_ref::digest::Selectors}::leaves]:
     Source: 'src/digest.rs', lines 20:4-22:5 -/
@@ -232,8 +463,39 @@ def digest.parse (x : Array Std.U8 32#usize) : Result digest.Selectors := do
   let slot ← lift (i4 &&& 1073741823#u32)
   ok { leaves, slot }
 
+/-- [blincs_ref::error::{impl core::clone::Clone for blincs_ref::error::Error}::clone]:
+    Source: 'src/error.rs', lines 8:9-8:14
+    Visibility: public -/
+def error.Error.Insts.CoreCloneClone.clone
+  (self : error.Error) : Result error.Error := do
+  ok self
+
+/-- [blincs_ref::error::{impl core::cmp::PartialEq<blincs_ref::error::Error> for blincs_ref::error::Error}::eq]:
+    Source: 'src/error.rs', lines 8:29-8:38
+    Visibility: public -/
+def error.Error.Insts.CoreCmpPartialEqError.eq
+  (self : error.Error) (other : error.Error) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- [blincs_ref::error::{impl core::convert::From<blincs_ref::error::Error> for signature::error::Error}::from]:
+    Source: 'src/error.rs', lines 38:4-40:5
+    Visibility: public -/
+def signature.error.Error.Insts.CoreConvertFromError.from
+  (e : error.Error) : Result signature.error.Error := do
+  signature.error.Error.new
+
+/-- Trait implementation: [blincs_ref::error::{impl core::convert::From<blincs_ref::error::Error> for signature::error::Error}]
+    Source: 'src/error.rs', lines 37:0-41:1 -/
+@[reducible]
+def signature.error.Error.Insts.CoreConvertFromError : core.convert.From
+  signature.error.Error error.Error := {
+  «from» := signature.error.Error.Insts.CoreConvertFromError.from
+}
+
 /-- [blincs_ref::merkle::quad_fold]: loop body 1:
-    Source: 'src/merkle.rs', lines 102:8-105:9 -/
+    Source: 'src/merkle.rs', lines 104:8-107:9 -/
 @[rust_loop_body]
 def merkle.quad_fold_loop0_loop0.body
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -261,7 +523,7 @@ def merkle.quad_fold_loop0_loop0.body
     ok (cont (iter1, s1))
 
 /-- [blincs_ref::merkle::quad_fold]: loop 1:
-    Source: 'src/merkle.rs', lines 102:8-105:9 -/
+    Source: 'src/merkle.rs', lines 104:8-107:9 -/
 @[rust_loop]
 def merkle.quad_fold_loop0_loop0
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -277,7 +539,7 @@ def merkle.quad_fold_loop0_loop0
     (iter, nodes)
 
 /-- [blincs_ref::merkle::quad_fold]: loop body 0:
-    Source: 'src/merkle.rs', lines 100:4-107:5 -/
+    Source: 'src/merkle.rs', lines 102:4-109:5 -/
 @[rust_loop_body]
 def merkle.quad_fold_loop0.body
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -298,7 +560,7 @@ def merkle.quad_fold_loop0.body
   else ok (done nodes)
 
 /-- [blincs_ref::merkle::quad_fold]: loop 0:
-    Source: 'src/merkle.rs', lines 100:4-107:5 -/
+    Source: 'src/merkle.rs', lines 102:4-109:5 -/
 @[rust_loop]
 def merkle.quad_fold_loop0
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
@@ -314,7 +576,7 @@ def merkle.quad_fold_loop0
     (nodes, len, level)
 
 /-- [blincs_ref::merkle::quad_fold]:
-    Source: 'src/merkle.rs', lines 92:0-109:1 -/
+    Source: 'src/merkle.rs', lines 94:0-111:1 -/
 def merkle.quad_fold
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
   T0 (Std.U32 × Std.U32) tweak.Tweak) (public_seed : Array Std.U8 32#usize)
@@ -547,18 +809,6 @@ def merkle.copy_auth
   := do
   let iter ← core.ops.range.RangeInclusive.new 0#u32 top
   merkle.copy_auth_loop iter pending leaf target auth
-
-/-- [blincs_ref::params::HT_HEIGHTS]
-    Source: 'src/params.rs', lines 19:0-19:51 -/
-@[global_simps, irreducible]
-def params.HT_HEIGHTS : Array Std.U32 3#usize :=
-  Array.make 3#usize [ 8#u32, 8#u32, 14#u32 ]
-
-/-- [blincs_ref::params::TOP_HEIGHT]
-    Source: 'src/params.rs', lines 22:0-22:49 -/
-@[global_simps, irreducible]
-def params.TOP_HEIGHT : Result Std.U32 :=
-  Array.index_usize params.HT_HEIGHTS 2#usize
 
 /-- [blincs_ref::merkle::treehash_step]: loop body 0:
     Source: 'src/merkle.rs', lines 32:4-37:5 -/
@@ -874,81 +1124,78 @@ def fors.sign
   ok (a1, records1)
 
 /-- [blincs_ref::merkle::root_from_path]: loop body 0:
-    Source: 'src/merkle.rs', lines 72:4-84:5 -/
+    Source: 'src/merkle.rs', lines 73:4-86:5 -/
 @[rust_loop_body]
 def merkle.root_from_path_loop.body
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
   T0 (Std.U32 × Std.U32) tweak.Tweak) (public_seed : Array Std.U8 32#usize)
-  (tweak : T0)
-  (iter : core.iter.adapters.zip.Zip (core.ops.range.RangeFrom Std.U32)
-  (core.slice.iter.Iter (Array Std.U8 16#usize)))
+  (auth : Slice Std.U8) (tweak : T0) (iter : core.ops.range.Range Std.Usize)
   (node : Array Std.U8 16#usize) (index : Std.U32) :
-  Result (ControlFlow ((core.iter.adapters.zip.Zip (core.ops.range.RangeFrom
-    Std.U32) (core.slice.iter.Iter (Array Std.U8 16#usize))) × (Array Std.U8
+  Result (ControlFlow ((core.ops.range.Range Std.Usize) × (Array Std.U8
     16#usize) × Std.U32) (Array Std.U8 16#usize))
   := do
   let (o, iter1) ←
-    core.iter.adapters.zip.Zip.Insts.CoreIterTraitsIteratorIteratorPair.next
-      (core.ops.range.RangeFrom.Insts.CoreIterTraitsIteratorIterator
-      core.iter.range.StepU32) (core.iter.traits.iterator.IteratorSliceIter
-      (Array Std.U8 16#usize)) iter
+    core.iter.range.IteratorRange.next core.iter.range.StepUsize iter
   match o with
   | none => ok (done node)
-  | some p =>
-    let (h, sibling) := p
+  | some i =>
+    let i1 ← params.N * i
+    let i2 ← i + 1#usize
+    let i3 ← params.N * i2
+    let sibling ←
+      core.slice.index.Slice.index (core.slice.index.SliceIndexRangeUsizeSlice
+        Std.U8) auth { start := i1, «end» := i3 }
     let block := Array.repeat 32#usize 0#u8
     let (s, to_slice_mut_back) ← lift (Array.to_slice_mut block)
     let ((left, right), split_at_mut_back) ←
       core.slice.Slice.split_at_mut s params.N
-    let i ← lift (index &&& 1#u32)
+    let i4 ← lift (index &&& 1#u32)
     let (left1, right1) ←
-      if i = 1#u32
+      if i4 = 1#u32
       then
         do
-        let s1 ← lift (Array.to_slice sibling)
         let left2 ←
-          core.slice.Slice.copy_from_slice core.marker.CopyU8 left s1
-        let s2 ← lift (Array.to_slice node)
+          core.slice.Slice.copy_from_slice core.marker.CopyU8 left sibling
+        let s1 ← lift (Array.to_slice node)
         let right2 ←
-          core.slice.Slice.copy_from_slice core.marker.CopyU8 right s2
+          core.slice.Slice.copy_from_slice core.marker.CopyU8 right s1
         ok (left2, right2)
       else
         do
         let s1 ← lift (Array.to_slice node)
         let left2 ←
           core.slice.Slice.copy_from_slice core.marker.CopyU8 left s1
-        let s2 ← lift (Array.to_slice sibling)
         let right2 ←
-          core.slice.Slice.copy_from_slice core.marker.CopyU8 right s2
+          core.slice.Slice.copy_from_slice core.marker.CopyU8 right sibling
         ok (left2, right2)
     let index1 ← index >>> 1#i32
     let s1 := split_at_mut_back (left1, right1)
     let block1 := to_slice_mut_back s1
     let s2 ← lift (Array.to_slice block1)
-    let t ← coreopsfunctionFnT0PairU32U32TweakInst.call tweak (h, index1)
+    let i5 ← lift (UScalar.cast .U32 i)
+    let i6 ← i5 + 1#u32
+    let t ← coreopsfunctionFnT0PairU32U32TweakInst.call tweak (i6, index1)
     let node1 ← hash.thf16 public_seed s2 t
     ok (cont (iter1, node1, index1))
 
 /-- [blincs_ref::merkle::root_from_path]: loop 0:
-    Source: 'src/merkle.rs', lines 72:4-84:5 -/
+    Source: 'src/merkle.rs', lines 73:4-86:5 -/
 @[rust_loop]
 def merkle.root_from_path_loop
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
-  T0 (Std.U32 × Std.U32) tweak.Tweak)
-  (iter : core.iter.adapters.zip.Zip (core.ops.range.RangeFrom Std.U32)
-  (core.slice.iter.Iter (Array Std.U8 16#usize)))
+  T0 (Std.U32 × Std.U32) tweak.Tweak) (iter : core.ops.range.Range Std.Usize)
   (public_seed : Array Std.U8 32#usize) (node : Array Std.U8 16#usize)
-  (index : Std.U32) (tweak : T0) :
+  (index : Std.U32) (auth : Slice Std.U8) (tweak : T0) :
   Result (Array Std.U8 16#usize)
   := do
   loop
     (fun (iter1, node1, index1) => merkle.root_from_path_loop.body
-      coreopsfunctionFnT0PairU32U32TweakInst public_seed tweak iter1 node1
+      coreopsfunctionFnT0PairU32U32TweakInst public_seed auth tweak iter1 node1
       index1)
     (iter, node, index)
 
 /-- [blincs_ref::merkle::root_from_path]:
-    Source: 'src/merkle.rs', lines 64:0-86:1 -/
+    Source: 'src/merkle.rs', lines 64:0-88:1 -/
 def merkle.root_from_path
   {T0 : Type _} (coreopsfunctionFnT0PairU32U32TweakInst : core.ops.function.Fn
   T0 (Std.U32 × Std.U32) tweak.Tweak) (public_seed : Array Std.U8 32#usize)
@@ -959,15 +1206,10 @@ def merkle.root_from_path
   let i := Slice.len auth
   let b ← core.num.Usize.is_multiple_of i params.N
   massert b
-  let (s, _) ← core.slice.Slice.as_chunks 16#usize auth
-  let iter ←
-    core.iter.traits.iterator.Iterator.zip.trait_default
-      (core.ops.range.RangeFrom.Insts.CoreIterTraitsIteratorIterator
-      core.iter.range.StepU32)
-      (SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter (Array
-      Std.U8 16#usize)) { start := 1#u32 } s
-  merkle.root_from_path_loop coreopsfunctionFnT0PairU32U32TweakInst iter
-    public_seed node index tweak
+  let i1 := Slice.len auth
+  let i2 ← i1 / params.N
+  merkle.root_from_path_loop coreopsfunctionFnT0PairU32U32TweakInst
+    { start := 0#usize, «end» := i2 } public_seed node index auth tweak
 
 /-- [blincs_ref::fors::root_from_signature::{impl core::ops::function::Fn<(u32, u32), blincs_ref::tweak::Tweak> for blincs_ref::fors::root_from_signature::{closure}<'_0, '_1, '_2, '_3, '_4>}::call]:
     Source: 'src/fors.rs', lines 70:72-72:9 -/
@@ -1110,16 +1352,78 @@ def fors.root_from_signature
   let (a1, _) ← fors.fold public_seed slot roots1
   ok a1
 
-/-- [blincs_ref::hazmat::{blincs_ref::hazmat::HMin}::node_count]:
-    Source: 'src/hazmat.rs', lines 51:4-53:5
+/-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::HMin}::clone]:
+    Source: 'src/hazmat.rs', lines 40:9-40:14
     Visibility: public -/
-def hazmat.HMin.node_count (self : hazmat.HMin) : Result Std.Usize := do
-  let i ← params.TOP_HEIGHT
-  let i1 ← i + 1#u32
-  let i2 ← lift (UScalar.cast .U32 self)
-  let i3 ← i1 - i2
-  let i4 ← 1#usize <<< i3
-  i4 - 1#usize
+def hazmat.HMin.Insts.CoreCloneClone.clone
+  (self : hazmat.HMin) : Result hazmat.HMin := do
+  ok self
+
+/-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::HMin> for blincs_ref::hazmat::HMin}::eq]:
+    Source: 'src/hazmat.rs', lines 40:29-40:38
+    Visibility: public -/
+def hazmat.HMin.Insts.CoreCmpPartialEqHMin.eq
+  (self : hazmat.HMin) (other : hazmat.HMin) : Result Bool := do
+  ok (self = other)
+
+/-- [blincs_ref::hazmat::{impl core::cmp::Eq for blincs_ref::hazmat::HMin}::assert_fields_are_eq]:
+    Source: 'src/hazmat.rs', lines 40:40-40:42
+    Visibility: public -/
+def hazmat.HMin.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : hazmat.HMin) : Result Unit := do
+  ok ()
+
+/-- [blincs_ref::hazmat::{impl core::cmp::Ord for blincs_ref::hazmat::HMin}::cmp]:
+    Source: 'src/hazmat.rs', lines 40:56-40:59
+    Visibility: public -/
+def hazmat.HMin.Insts.CoreCmpOrd.cmp
+  (self : hazmat.HMin) (other : hazmat.HMin) : Result Ordering := do
+  ok (core.cmp.impls.OrdU8.cmp self other)
+
+/-- [blincs_ref::hazmat::{impl core::cmp::PartialOrd<blincs_ref::hazmat::HMin> for blincs_ref::hazmat::HMin}::partial_cmp]:
+    Source: 'src/hazmat.rs', lines 40:44-40:54
+    Visibility: public -/
+def hazmat.HMin.Insts.CoreCmpPartialOrdHMin.partial_cmp
+  (self : hazmat.HMin) (other : hazmat.HMin) : Result (Option Ordering) := do
+  let o ← hazmat.HMin.Insts.CoreCmpOrd.cmp self other
+  ok (some o)
+
+/-- [blincs_ref::hazmat::{blincs_ref::hazmat::HMin}::MIN]
+    Source: 'src/hazmat.rs', lines 45:4-45:34
+    Visibility: public -/
+@[global_simps, irreducible] def hazmat.HMin.MIN : hazmat.HMin := 0#u8
+
+/-- [blincs_ref::hazmat::{blincs_ref::hazmat::HMin}::MAX]
+    Source: 'src/hazmat.rs', lines 47:4-47:35
+    Visibility: public -/
+@[global_simps, irreducible] def hazmat.HMin.MAX : hazmat.HMin := 14#u8
+
+/-- [blincs_ref::hazmat::_]
+    Source: 'src/hazmat.rs', lines 56:0-56:56 -/
+@[global_simps, irreducible]
+def hazmat._ : Result Unit :=
+  do
+  let i := hazmat.HMin.MAX
+  let i1 ← lift (UScalar.cast .U32 i)
+  let i2 ← params.TOP_HEIGHT
+  massert (i1 = i2)
+
+/-- [blincs_ref::hazmat::{impl core::convert::TryFrom<u8, blincs_ref::error::Error> for blincs_ref::hazmat::HMin}::try_from]:
+    Source: 'src/hazmat.rs', lines 62:4-64:5
+    Visibility: public -/
+def hazmat.HMin.Insts.CoreConvertTryFromU8Error.try_from
+  (h_min : Std.U8) : Result (core.result.Result hazmat.HMin error.Error) := do
+  let i := hazmat.HMin.MAX
+  if h_min <= i
+  then ok (core.result.Result.Ok h_min)
+  else ok (core.result.Result.Err error.Error.InvalidCache)
+
+/-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::Layer2<'a>}::clone]:
+    Source: 'src/hazmat.rs', lines 80:9-80:14
+    Visibility: public -/
+def hazmat.Layer2.Insts.CoreCloneClone.clone
+  (self : hazmat.Layer2) : Result hazmat.Layer2 := do
+  ok self
 
 /-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::root]:
     Source: 'src/hazmat.rs', lines 94:4-96:5
@@ -1128,44 +1432,49 @@ def hazmat.Layer2.root
   (self : hazmat.Layer2) : Result (Array Std.U8 16#usize) := do
   Slice.index_usize self 0#usize
 
-/-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::h_min]:
-    Source: 'src/hazmat.rs', lines 100:4-102:5
+/-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::LengthError}::clone]:
+    Source: 'src/hazmat.rs', lines 117:9-117:14
     Visibility: public -/
-def hazmat.Layer2.h_min (self : hazmat.Layer2) : Result hazmat.HMin := do
-  let i ← params.TOP_HEIGHT
-  let i1 ← i + 1#u32
-  let i2 := Slice.len self
-  let i3 ← i2 + 1#usize
-  let i4 ← core.num.Usize.ilog2 i3
-  let i5 ← i1 - i4
-  let i6 ← lift (UScalar.cast .U8 i5)
-  ok i6
+def hazmat.LengthError.Insts.CoreCloneClone.clone
+  (self : hazmat.LengthError) : Result hazmat.LengthError := do
+  ok self
 
-/-- [blincs_ref::hazmat::slot]:
-    Source: 'src/hazmat.rs', lines 112:0-114:1 -/
-def hazmat.slot (height : Std.U32) (index : Std.U32) : Result Std.Usize := do
-  let i ← params.TOP_HEIGHT
-  let i1 ← i - height
-  let i2 ← 1#usize <<< i1
-  let i3 ← lift (UScalar.cast .Usize index)
-  let i4 ← i2 + i3
-  i4 - 1#usize
+/-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::LengthError> for blincs_ref::hazmat::LengthError}::eq]:
+    Source: 'src/hazmat.rs', lines 117:29-117:38
+    Visibility: public -/
+def hazmat.LengthError.Insts.CoreCmpPartialEqLengthError.eq
+  (self : hazmat.LengthError) (other : hazmat.LengthError) : Result Bool := do
+  ok true
 
-/-- [blincs_ref::hazmat::{blincs_ref::hazmat::Layer2<'a>}::node]:
-    Source: 'src/hazmat.rs', lines 105:4-108:5 -/
-def hazmat.Layer2.node
-  (self : hazmat.Layer2) (height : Std.U32) (index : Std.U32) :
-  Result (Array Std.U8 16#usize)
-  := do
-  let h ← hazmat.Layer2.h_min self
-  let i ← core.convert.IntoFrom.into core.convert.FromU32U8 h
-  massert (height >= i)
-  let i1 ← params.TOP_HEIGHT
-  let i2 ← i1 - height
-  let i3 ← 1#u32 <<< i2
-  massert (index < i3)
-  let i4 ← hazmat.slot height index
-  Slice.index_usize self i4
+/-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::SignError}::clone]:
+    Source: 'src/hazmat.rs', lines 129:9-129:14
+    Visibility: public -/
+def hazmat.SignError.Insts.CoreCloneClone.clone
+  (self : hazmat.SignError) : Result hazmat.SignError := do
+  ok self
+
+/-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::SignError> for blincs_ref::hazmat::SignError}::eq]:
+    Source: 'src/hazmat.rs', lines 129:29-129:38
+    Visibility: public -/
+def hazmat.SignError.Insts.CoreCmpPartialEqSignError.eq
+  (self : hazmat.SignError) (other : hazmat.SignError) : Result Bool := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- [blincs_ref::hazmat::{impl core::clone::Clone for blincs_ref::hazmat::VerifyError}::clone]:
+    Source: 'src/hazmat.rs', lines 150:9-150:14
+    Visibility: public -/
+def hazmat.VerifyError.Insts.CoreCloneClone.clone
+  (self : hazmat.VerifyError) : Result hazmat.VerifyError := do
+  ok self
+
+/-- [blincs_ref::hazmat::{impl core::cmp::PartialEq<blincs_ref::hazmat::VerifyError> for blincs_ref::hazmat::VerifyError}::eq]:
+    Source: 'src/hazmat.rs', lines 150:29-150:38
+    Visibility: public -/
+def hazmat.VerifyError.Insts.CoreCmpPartialEqVerifyError.eq
+  (self : hazmat.VerifyError) (other : hazmat.VerifyError) : Result Bool := do
+  ok true
 
 /-- [blincs_ref::hazmat::split_seed]:
     Source: 'src/hazmat.rs', lines 162:0-165:1 -/
@@ -2988,6 +3297,14 @@ def hazmat.sign
       (Array Std.U8 6656#usize) (core.convert.FromSame hazmat.SignError)
       residual
 
+/-- [blincs_ref::hazmat::_#1]
+    Source: 'src/hazmat.rs', lines 267:0-267:53 -/
+@[global_simps, irreducible]
+def hazmat.__1 : Result Unit := do
+  let i ← Array.index_usize params.HT_HEIGHTS 1#usize
+  let i1 ← hazmat.LOWER_HEIGHT
+  massert (i = i1)
+
 /-- [blincs_ref::hazmat::verify_parts]:
     Source: 'src/hazmat.rs', lines 344:0-354:1 -/
 def hazmat.verify_parts
@@ -3034,5 +3351,657 @@ def hazmat.verify
   if b
   then ok (core.result.Result.Ok ())
   else ok (core.result.Result.Err ())
+
+/-- [blincs_ref::params::KEYPAIR_SEED_LEN]
+    Source: 'src/params.rs', lines 40:0-40:39
+    Visibility: public -/
+@[global_simps, irreducible]
+def params.KEYPAIR_SEED_LEN : Std.Usize := 64#usize
+
+/-- [blincs_ref::params::VERIFYING_KEY_LEN]
+    Source: 'src/params.rs', lines 43:0-43:40
+    Visibility: public -/
+@[global_simps, irreducible]
+def params.VERIFYING_KEY_LEN : Std.Usize := 48#usize
+
+/-- [blincs_ref::params::SIGNATURE_LEN]
+    Source: 'src/params.rs', lines 46:0-46:38
+    Visibility: public -/
+@[global_simps, irreducible] def params.SIGNATURE_LEN : Std.Usize := 6656#usize
+
+/-- [blincs_ref::sig::{impl core::clone::Clone for blincs_ref::sig::Signature}::clone]:
+    Source: 'src/sig.rs', lines 11:9-11:14
+    Visibility: public -/
+def sig.Signature.Insts.CoreCloneClone.clone
+  (self : sig.Signature) : Result sig.Signature := do
+  let a ← core.array.CloneArray.clone core.clone.CloneU8 self
+  ok a
+
+/-- [blincs_ref::sig::{impl core::cmp::PartialEq<blincs_ref::sig::Signature> for blincs_ref::sig::Signature}::eq]:
+    Source: 'src/sig.rs', lines 11:16-11:25
+    Visibility: public -/
+def sig.Signature.Insts.CoreCmpPartialEqSignature.eq
+  (self : sig.Signature) (other : sig.Signature) : Result Bool := do
+  core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 self other
+
+/-- [blincs_ref::sig::{impl core::cmp::Eq for blincs_ref::sig::Signature}::assert_fields_are_eq]:
+    Source: 'src/sig.rs', lines 11:27-11:29
+    Visibility: public -/
+def sig.Signature.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : sig.Signature) : Result Unit := do
+  ok ()
+
+/-- [blincs_ref::sig::Signature]:
+    Source: 'src/sig.rs', lines 12:0-12:53 -/
+def sig.Signature.constructor
+  (a : Array Std.U8 6656#usize) : Result sig.Signature := do
+  ok a
+
+/-- [blincs_ref::sig::{impl core::ops::function::FnOnce<([u8; 6656usize],), blincs_ref::sig::Signature> for blincs_ref::sig::Signature}::call_once]:
+    Source: 'src/sig.rs', lines 12:0-12:53 -/
+def P.Insts.CoreOpsFunctionFnOnceTupleArrayU86656Signature.call_once
+  (f : Array Std.U8 6656#usize → Result sig.Signature)
+  (a : Array Std.U8 6656#usize) :
+  Result sig.Signature
+  := do
+  sig.Signature.constructor a
+
+/-- Trait implementation: [blincs_ref::sig::{impl core::ops::function::FnOnce<([u8; 6656usize],), blincs_ref::sig::Signature> for blincs_ref::sig::Signature}]
+    Source: 'src/sig.rs', lines 12:0-12:53 -/
+@[reducible]
+def P.Insts.CoreOpsFunctionFnOnceTupleArrayU86656Signature :
+  core.ops.function.FnOnce (Array Std.U8 6656#usize → Result sig.Signature)
+  (Array Std.U8 6656#usize) sig.Signature := {
+  call_once := P.Insts.CoreOpsFunctionFnOnceTupleArrayU86656Signature.call_once
+}
+
+/-- [blincs_ref::sig::{blincs_ref::sig::Signature}::as_bytes]:
+    Source: 'src/sig.rs', lines 17:4-19:5
+    Visibility: public -/
+def sig.Signature.as_bytes
+  (self : sig.Signature) : Result (Array Std.U8 6656#usize) := do
+  ok self
+
+/-- [blincs_ref::sig::{impl core::convert::AsRef<[u8]> for blincs_ref::sig::Signature}::as_ref]:
+    Source: 'src/sig.rs', lines 29:4-31:5
+    Visibility: public -/
+def sig.Signature.Insts.CoreConvertAsRefSliceU8.as_ref
+  (self : sig.Signature) : Result (Slice Std.U8) := do
+  ok (Array.to_slice self)
+
+/-- [blincs_ref::sig::{impl core::convert::From<[u8; 6656usize]> for blincs_ref::sig::Signature}::from]:
+    Source: 'src/sig.rs', lines 35:4-37:5
+    Visibility: public -/
+def sig.Signature.Insts.CoreConvertFromArrayU86656.from
+  (bytes : Array Std.U8 6656#usize) : Result sig.Signature := do
+  ok bytes
+
+/-- [blincs_ref::sig::{impl core::convert::From<blincs_ref::sig::Signature> for [u8; 6656usize]}::from]:
+    Source: 'src/sig.rs', lines 41:4-43:5
+    Visibility: public -/
+def ArrayU86656.Insts.CoreConvertFromSignature.from
+  (signature : sig.Signature) : Result (Array Std.U8 6656#usize) := do
+  ok signature
+
+/-- [blincs_ref::sig::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::sig::Signature}::try_from::{impl core::ops::function::FnOnce<(core::array::TryFromSliceError,), blincs_ref::error::Error> for blincs_ref::sig::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::sig::Signature}::try_from::{closure}<'_0>}::call_once]:
+    Source: 'src/sig.rs', lines 50:43-50:67 -/
+def
+  sig.TryFromSignatureShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError.call_once
+  (c : sig.TryFromSignatureShared0SliceU8Error.try_from.closure)
+  (tupled_args : core.array.TryFromSliceError) :
+  Result error.Error
+  := do
+  ok error.Error.InvalidLength
+
+/-- Trait implementation: [blincs_ref::sig::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::sig::Signature}::try_from::{impl core::ops::function::FnOnce<(core::array::TryFromSliceError,), blincs_ref::error::Error> for blincs_ref::sig::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::sig::Signature}::try_from::{closure}<'_0>}]
+    Source: 'src/sig.rs', lines 50:43-50:67 -/
+@[reducible]
+def
+  sig.TryFromSignatureShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError
+  : core.ops.function.FnOnce
+  sig.TryFromSignatureShared0SliceU8Error.try_from.closure
+  core.array.TryFromSliceError error.Error := {
+  call_once :=
+    sig.TryFromSignatureShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError.call_once
+}
+
+/-- [blincs_ref::sig::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::sig::Signature}::try_from]:
+    Source: 'src/sig.rs', lines 49:4-51:5
+    Visibility: public -/
+def sig.Signature.Insts.CoreConvertTryFromShared0SliceU8Error.try_from
+  (bytes : Slice Std.U8) :
+  Result (core.result.Result sig.Signature error.Error)
+  := do
+  let r ←
+    core.array.TryFromArrayCopySlice.try_from 6656#usize core.marker.CopyU8
+      bytes
+  let r1 ←
+    core.result.Result.map
+      P.Insts.CoreOpsFunctionFnOnceTupleArrayU86656Signature r
+      (sig.Signature.constructor)
+  core.result.Result.map_err
+    sig.TryFromSignatureShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError
+    r1 ()
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::from_parts]:
+    Source: 'src/signing_key.rs', lines 108:4-117:5 -/
+def signing_key.SigningKey.from_parts
+  (seed : Array Std.U8 64#usize) (root : Array Std.U8 16#usize) :
+  Result signing_key.SigningKey
+  := do
+  let public_seed := Array.repeat 32#usize 0#u8
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut public_seed)
+  let s1 ←
+    core.array.Array.index (core.ops.index.IndexSlice
+      (core.slice.index.SliceIndexRangeFromUsizeSlice Std.U8)) seed
+      { start := 32#usize }
+  let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s s1
+  let z ←
+    zeroize.Zeroizing.new (Array.Insts.ZeroizeZeroize 64#usize
+      (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes)) seed
+  let public_seed1 := to_slice_mut_back s2
+  ok
+    {
+      seed := z,
+      verifying_key := { public_seed := public_seed1, root },
+      cache := none
+    }
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::from_keypair_seed]:
+    Source: 'src/signing_key.rs', lines 65:4-69:5
+    Visibility: public -/
+def signing_key.SigningKey.from_keypair_seed
+  (seed : Array Std.U8 64#usize) : Result signing_key.SigningKey := do
+  let a := Array.repeat 16#usize 0#u8
+  let (s, to_slice_mut_back) ←
+    lift (Array.to_slice_mut (Array.make 1#usize [ a ]))
+  let s1 ← hazmat.build_layer2 seed hazmat.HMin.MAX s
+  let root := to_slice_mut_back s1
+  let a1 ← Array.index_usize root 0#usize
+  signing_key.SigningKey.from_parts seed a1
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::try_generate_from_rng::{impl core::ops::function::FnOnce<(Clause0_Clause0_Error,), blincs_ref::error::Error> for blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::try_generate_from_rng::{closure}<'_0, R, Clause0_Clause0_Error>}::call_once]:
+    Source: 'src/signing_key.rs', lines 45:50-45:64 -/
+def
+  signing_key.SigningKey.try_generate_from_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError.call_once
+  {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
+  rand_core.TryCryptoRng R Clause0_Clause0_Error)
+  (c : signing_key.SigningKey.try_generate_from_rng.closure R
+  Clause0_Clause0_Error) (tupled_args : Clause0_Clause0_Error) :
+  Result error.Error
+  := do
+  ok error.Error.Rng
+
+/-- Trait implementation: [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::try_generate_from_rng::{impl core::ops::function::FnOnce<(Clause0_Clause0_Error,), blincs_ref::error::Error> for blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::try_generate_from_rng::{closure}<'_0, R, Clause0_Clause0_Error>}]
+    Source: 'src/signing_key.rs', lines 45:50-45:64 -/
+@[reducible]
+def
+  signing_key.SigningKey.try_generate_from_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError
+  {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
+  rand_core.TryCryptoRng R Clause0_Clause0_Error) : core.ops.function.FnOnce
+  (signing_key.SigningKey.try_generate_from_rng.closure R
+  Clause0_Clause0_Error) Clause0_Clause0_Error error.Error := {
+  call_once :=
+    signing_key.SigningKey.try_generate_from_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError.call_once
+    rand_coreTryCryptoRngInst
+}
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::try_generate_from_rng]:
+    Source: 'src/signing_key.rs', lines 43:4-47:5
+    Visibility: public -/
+def signing_key.SigningKey.try_generate_from_rng
+  {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
+  rand_core.TryCryptoRng R Clause0_Clause0_Error) (rng : R) :
+  Result ((core.result.Result signing_key.SigningKey error.Error) × R)
+  := do
+  let a := Array.repeat 64#usize 0#u8
+  let seed ←
+    zeroize.Zeroizing.new (Array.Insts.ZeroizeZeroize 64#usize
+      (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes)) a
+  let (s, as_mut_back) ←
+    zeroize.Zeroizing.Insts.CoreConvertAsMut.as_mut
+      (Array.Insts.CoreConvertAsMutSlice Std.U8 64#usize)
+      (Array.Insts.ZeroizeZeroize 64#usize (zeroize.Zeroize.Blanket
+      U8.Insts.ZeroizeDefaultIsZeroes)) seed
+  let (r, rng1, s1) ←
+    rand_coreTryCryptoRngInst.TryRngInst.try_fill_bytes rng s
+  let r1 ←
+    core.result.Result.map_err
+      (signing_key.SigningKey.try_generate_from_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError
+      rand_coreTryCryptoRngInst) r ()
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let seed1 := as_mut_back s1
+    let a1 ←
+      zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref
+        (Array.Insts.ZeroizeZeroize 64#usize (zeroize.Zeroize.Blanket
+        U8.Insts.ZeroizeDefaultIsZeroes)) seed1
+    let sk ← signing_key.SigningKey.from_keypair_seed a1
+    ok (core.result.Result.Ok sk, rng1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r2 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        signing_key.SigningKey (core.convert.FromSame error.Error) residual
+    ok (r2, rng1)
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::from_keypair_seed_with_cache]:
+    Source: 'src/signing_key.rs', lines 77:4-84:5
+    Visibility: public -/
+def signing_key.SigningKey.from_keypair_seed_with_cache
+  (seed : Array Std.U8 64#usize) (h_min : hazmat.HMin) :
+  Result signing_key.SigningKey
+  := do
+  let layer2_cache ← cache.Layer2Cache.new h_min
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut layer2_cache.nodes)
+  let s1 ← hazmat.build_layer2 seed h_min s
+  let v := deref_mut_back s1
+  let i ← params.TOP_HEIGHT
+  let a ← cache.Layer2Cache.node { nodes := v } i 0#u32
+  let key ← signing_key.SigningKey.from_parts seed a
+  ok { key with cache := (some { nodes := v }) }
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::from_keypair_seed_and_verifying_key]:
+    Source: 'src/signing_key.rs', lines 95:4-105:5
+    Visibility: public -/
+def signing_key.SigningKey.from_keypair_seed_and_verifying_key
+  (seed : Array Std.U8 64#usize) (verifying_key : verifying_key.VerifyingKey) :
+  Result (core.result.Result signing_key.SigningKey error.Error)
+  := do
+  let key ← signing_key.SigningKey.from_parts seed verifying_key.root
+  let b ←
+    core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8
+      key.verifying_key.public_seed verifying_key.public_seed
+  if b
+  then ok (core.result.Result.Ok key)
+  else ok (core.result.Result.Err error.Error.KeyMismatch)
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::to_keypair_seed]:
+    Source: 'src/signing_key.rs', lines 123:4-125:5
+    Visibility: public -/
+def signing_key.SigningKey.to_keypair_seed
+  (self : signing_key.SigningKey) :
+  Result (zeroize.Zeroizing (Array Std.U8 64#usize))
+  := do
+  zeroize.Zeroizing.Insts.CoreCloneClone.clone (Array.Insts.ZeroizeZeroize
+    64#usize (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes))
+    (core.clone.CloneArray 64#usize core.clone.CloneU8) self.seed
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::with_layer2_cache]:
+    Source: 'src/signing_key.rs', lines 134:4-140:5
+    Visibility: public -/
+def signing_key.SigningKey.with_layer2_cache
+  (self : signing_key.SigningKey) (layer2_cache : cache.Layer2Cache) :
+  Result (core.result.Result signing_key.SigningKey error.Error)
+  := do
+  let i ← params.TOP_HEIGHT
+  let a ← cache.Layer2Cache.node layer2_cache i 0#u32
+  let b ←
+    core.array.equality.PartialEqArray.ne core.cmp.PartialEqU8 a
+      self.verifying_key.root
+  if b
+  then ok (core.result.Result.Err error.Error.InvalidCache)
+  else ok (core.result.Result.Ok { self with cache := (some layer2_cache) })
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::layer2_cache]:
+    Source: 'src/signing_key.rs', lines 145:4-147:5
+    Visibility: public -/
+def signing_key.SigningKey.layer2_cache
+  (self : signing_key.SigningKey) : Result (Option cache.Layer2Cache) := do
+  core.option.Option.as_ref self.cache
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::layer2_error]:
+    Source: 'src/signing_key.rs', lines 185:4-191:5 -/
+def signing_key.SigningKey.layer2_error
+  (self : signing_key.SigningKey) : Result error.Error := do
+  let b := core.option.Option.is_some self.cache
+  if b
+  then ok error.Error.InvalidCache
+  else ok error.Error.KeyMismatch
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{impl core::ops::function::FnOnce<(blincs_ref::hazmat::SignError,), blincs_ref::error::Error> for blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}::call_once]:
+    Source: 'src/signing_key.rs', lines 172:83-177:9 -/
+def
+  signing_key.SigningKey.sign_with.closure.Insts.CoreOpsFunctionFnOnceTupleSignErrorError.call_once
+  (c : signing_key.SigningKey.sign_with.closure)
+  (tupled_args : hazmat.SignError) :
+  Result error.Error
+  := do
+  match tupled_args with
+  | hazmat.SignError.Layer2Mismatch => signing_key.SigningKey.layer2_error c
+  | hazmat.SignError.SelfCheck => ok error.Error.SelfCheck
+
+/-- Trait implementation: [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{impl core::ops::function::FnOnce<(blincs_ref::hazmat::SignError,), blincs_ref::error::Error> for blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{closure}<'_0, '_1, '_2, '_3, '_4, '_5>}]
+    Source: 'src/signing_key.rs', lines 172:83-177:9 -/
+@[reducible]
+def
+  signing_key.SigningKey.sign_with.closure.Insts.CoreOpsFunctionFnOnceTupleSignErrorError
+  : core.ops.function.FnOnce signing_key.SigningKey.sign_with.closure
+  hazmat.SignError error.Error := {
+  call_once :=
+    signing_key.SigningKey.sign_with.closure.Insts.CoreOpsFunctionFnOnceTupleSignErrorError.call_once
+}
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with]:
+    Source: 'src/signing_key.rs', lines 166:4-178:5 -/
+def signing_key.SigningKey.sign_with
+  (self : signing_key.SigningKey) (layer2 : hazmat.Layer2)
+  (message : Slice (Slice Std.U8)) (opt_rand : Array Std.U8 32#usize) :
+  Result (core.result.Result sig.Signature error.Error)
+  := do
+  let a ←
+    zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref (Array.Insts.ZeroizeZeroize
+      64#usize (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes))
+      self.seed
+  let r ← hazmat.sign a layer2 message opt_rand
+  let r1 ←
+    core.result.Result.map
+      P.Insts.CoreOpsFunctionFnOnceTupleArrayU86656Signature r
+      (sig.Signature.constructor)
+  core.result.Result.map_err
+    signing_key.SigningKey.sign_with.closure.Insts.CoreOpsFunctionFnOnceTupleSignErrorError
+    r1 self
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_parts]:
+    Source: 'src/signing_key.rs', lines 152:4-163:5 -/
+def signing_key.SigningKey.sign_parts
+  (self : signing_key.SigningKey) (message : Slice (Slice Std.U8))
+  (opt_rand : Array Std.U8 32#usize) :
+  Result (core.result.Result sig.Signature error.Error)
+  := do
+  match self.cache with
+  | none =>
+    let s ←
+      lift (Array.to_slice (Array.make 1#usize [ self.verifying_key.root ]))
+    signing_key.SigningKey.sign_with self s message opt_rand
+  | some layer2_cache =>
+    let l ← cache.Layer2Cache.as_layer2 layer2_cache
+    signing_key.SigningKey.sign_with self l message opt_rand
+
+/-- [blincs_ref::signing_key::{impl signature::keypair::Keypair<blincs_ref::verifying_key::VerifyingKey> for blincs_ref::signing_key::SigningKey}::verifying_key]:
+    Source: 'src/signing_key.rs', lines 207:4-209:5
+    Visibility: public -/
+def
+  signing_key.SigningKey.Insts.SignatureKeypairKeypairVerifyingKey.verifying_key
+  (self : signing_key.SigningKey) : Result verifying_key.VerifyingKey := do
+  ok self.verifying_key
+
+/-- [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{impl core::ops::function::FnOnce<(Clause0_Clause0_Error,), blincs_ref::error::Error> for blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{closure}<'_0, '_1, '_2, '_3, R, Clause0_Clause0_Error>}::call_once]:
+    Source: 'src/signing_key.rs', lines 229:54-229:68 -/
+def
+  signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError.call_once
+  {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
+  rand_core.TryCryptoRng R Clause0_Clause0_Error)
+  (c :
+  signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure
+  R Clause0_Clause0_Error) (tupled_args : Clause0_Clause0_Error) :
+  Result error.Error
+  := do
+  ok error.Error.Rng
+
+/-- Trait implementation: [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{impl core::ops::function::FnOnce<(Clause0_Clause0_Error,), blincs_ref::error::Error> for blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{closure}<'_0, '_1, '_2, '_3, R, Clause0_Clause0_Error>}]
+    Source: 'src/signing_key.rs', lines 229:54-229:68 -/
+@[reducible]
+def
+  signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError
+  {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
+  rand_core.TryCryptoRng R Clause0_Clause0_Error) : core.ops.function.FnOnce
+  (signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure
+  R Clause0_Clause0_Error) Clause0_Clause0_Error error.Error := {
+  call_once :=
+    signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError.call_once
+    rand_coreTryCryptoRngInst
+}
+
+/-- [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng]:
+    Source: 'src/signing_key.rs', lines 223:4-231:5
+    Visibility: public -/
+def
+  signing_key.SigningKey.Insts.SignatureSignerRandomizedMultipartSignerSignature.try_multipart_sign_with_rng
+  {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
+  rand_core.TryCryptoRng R Clause0_Clause0_Error)
+  (self : signing_key.SigningKey) (rng : R) (message : Slice (Slice Std.U8)) :
+  Result ((core.result.Result sig.Signature signature.error.Error) × R)
+  := do
+  let a := Array.repeat 32#usize 0#u8
+  let opt_rand ←
+    zeroize.Zeroizing.new (Array.Insts.ZeroizeZeroize 32#usize
+      (zeroize.Zeroize.Blanket U8.Insts.ZeroizeDefaultIsZeroes)) a
+  let (s, as_mut_back) ←
+    zeroize.Zeroizing.Insts.CoreConvertAsMut.as_mut
+      (Array.Insts.CoreConvertAsMutSlice Std.U8 32#usize)
+      (Array.Insts.ZeroizeZeroize 32#usize (zeroize.Zeroize.Blanket
+      U8.Insts.ZeroizeDefaultIsZeroes)) opt_rand
+  let (r, rng1, s1) ←
+    rand_coreTryCryptoRngInst.TryRngInst.try_fill_bytes rng s
+  let r1 ←
+    core.result.Result.map_err
+      (signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_Clause0_ErrorError
+      rand_coreTryCryptoRngInst) r ()
+  let cf ← core.result.Result.Insts.CoreOpsTry.branch r1
+  match cf with
+  | core.ops.control_flow.ControlFlow.Continue _ =>
+    let opt_rand1 := as_mut_back s1
+    let a1 ←
+      zeroize.Zeroizing.Insts.CoreOpsDerefDeref.deref
+        (Array.Insts.ZeroizeZeroize 32#usize (zeroize.Zeroize.Blanket
+        U8.Insts.ZeroizeDefaultIsZeroes)) opt_rand1
+    let r2 ← signing_key.SigningKey.sign_parts self message a1
+    let cf1 ← core.result.Result.Insts.CoreOpsTry.branch r2
+    match cf1 with
+    | core.ops.control_flow.ControlFlow.Continue val =>
+      ok (core.result.Result.Ok val, rng1)
+    | core.ops.control_flow.ControlFlow.Break residual =>
+      let r3 ←
+        core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+          sig.Signature signature.error.Error.Insts.CoreConvertFromError
+          residual
+      ok (r3, rng1)
+  | core.ops.control_flow.ControlFlow.Break residual =>
+    let r2 ←
+      core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
+        sig.Signature signature.error.Error.Insts.CoreConvertFromError residual
+    ok (r2, rng1)
+
+/-- [blincs_ref::signing_key::{impl signature::signer::RandomizedSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_sign_with_rng]:
+    Source: 'src/signing_key.rs', lines 240:4-246:5
+    Visibility: public -/
+def
+  signing_key.SigningKey.Insts.SignatureSignerRandomizedSignerSignature.try_sign_with_rng
+  {R : Type _} {Clause0_Clause0_Error : Type _} (rand_coreTryCryptoRngInst :
+  rand_core.TryCryptoRng R Clause0_Clause0_Error)
+  (self : signing_key.SigningKey) (rng : R) (message : Slice Std.U8) :
+  Result ((core.result.Result sig.Signature signature.error.Error) × R)
+  := do
+  let s ← lift (Array.to_slice (Array.make 1#usize [ message ]))
+  signing_key.SigningKey.Insts.SignatureSignerRandomizedMultipartSignerSignature.try_multipart_sign_with_rng
+    rand_coreTryCryptoRngInst self rng s
+
+/-- [blincs_ref::tweak::{impl core::clone::Clone for blincs_ref::tweak::Tweak}::clone]:
+    Source: 'src/tweak.rs', lines 8:9-8:14
+    Visibility: public -/
+def tweak.Tweak.Insts.CoreCloneClone.clone
+  (self : tweak.Tweak) : Result tweak.Tweak := do
+  ok self
+
+/-- [blincs_ref::tweak::{impl core::cmp::PartialEq<blincs_ref::tweak::Tweak> for blincs_ref::tweak::Tweak}::eq]:
+    Source: 'src/tweak.rs', lines 8:29-8:38
+    Visibility: public -/
+def tweak.Tweak.Insts.CoreCmpPartialEqTweak.eq
+  (self : tweak.Tweak) (other : tweak.Tweak) : Result Bool := do
+  ok (self = other)
+
+/-- [blincs_ref::tweak::{impl core::cmp::Eq for blincs_ref::tweak::Tweak}::assert_fields_are_eq]:
+    Source: 'src/tweak.rs', lines 8:40-8:42
+    Visibility: public -/
+def tweak.Tweak.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : tweak.Tweak) : Result Unit := do
+  ok ()
+
+/-- [blincs_ref::tweak::{impl core::clone::Clone for blincs_ref::tweak::HtAddress}::clone]:
+    Source: 'src/tweak.rs', lines 25:9-25:14
+    Visibility: public -/
+def tweak.HtAddress.Insts.CoreCloneClone.clone
+  (self : tweak.HtAddress) : Result tweak.HtAddress := do
+  ok self
+
+/-- [blincs_ref::verifying_key::{impl core::clone::Clone for blincs_ref::verifying_key::VerifyingKey}::clone]:
+    Source: 'src/verifying_key.rs', lines 15:9-15:14
+    Visibility: public -/
+def verifying_key.VerifyingKey.Insts.CoreCloneClone.clone
+  (self : verifying_key.VerifyingKey) : Result verifying_key.VerifyingKey := do
+  ok self
+
+/-- [blincs_ref::verifying_key::{impl core::cmp::PartialEq<blincs_ref::verifying_key::VerifyingKey> for blincs_ref::verifying_key::VerifyingKey}::eq]:
+    Source: 'src/verifying_key.rs', lines 15:29-15:38
+    Visibility: public -/
+def verifying_key.VerifyingKey.Insts.CoreCmpPartialEqVerifyingKey.eq
+  (self : verifying_key.VerifyingKey) (other : verifying_key.VerifyingKey) :
+  Result Bool
+  := do
+  let b ←
+    core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 self.public_seed
+      other.public_seed
+  if b
+  then
+    core.array.equality.PartialEqArray.eq core.cmp.PartialEqU8 self.root
+      other.root
+  else ok false
+
+/-- [blincs_ref::verifying_key::{impl core::cmp::Eq for blincs_ref::verifying_key::VerifyingKey}::assert_fields_are_eq]:
+    Source: 'src/verifying_key.rs', lines 15:40-15:42
+    Visibility: public -/
+def verifying_key.VerifyingKey.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : verifying_key.VerifyingKey) : Result Unit := do
+  ok ()
+
+/-- [blincs_ref::verifying_key::{blincs_ref::verifying_key::VerifyingKey}::to_bytes]:
+    Source: 'src/verifying_key.rs', lines 24:4-30:5
+    Visibility: public -/
+def verifying_key.VerifyingKey.to_bytes
+  (self : verifying_key.VerifyingKey) : Result (Array Std.U8 48#usize) := do
+  let bytes := Array.repeat 48#usize 0#u8
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut bytes)
+  let ((public_seed, root), split_at_mut_back) ←
+    core.slice.Slice.split_at_mut s 32#usize
+  let s1 ← lift (Array.to_slice self.public_seed)
+  let public_seed1 ←
+    core.slice.Slice.copy_from_slice core.marker.CopyU8 public_seed s1
+  let s2 ← lift (Array.to_slice self.root)
+  let root1 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 root s2
+  let s3 := split_at_mut_back (public_seed1, root1)
+  ok (to_slice_mut_back s3)
+
+/-- [blincs_ref::verifying_key::{impl core::convert::From<[u8; 48usize]> for blincs_ref::verifying_key::VerifyingKey}::from]:
+    Source: 'src/verifying_key.rs', lines 34:4-40:5
+    Visibility: public -/
+def verifying_key.VerifyingKey.Insts.CoreConvertFromArrayU848.from
+  (bytes : Array Std.U8 48#usize) : Result verifying_key.VerifyingKey := do
+  let s ← lift (Array.to_slice bytes)
+  let (public_seed, root) ← core.slice.Slice.split_at s 32#usize
+  let a := Array.repeat 32#usize 0#u8
+  let a1 := Array.repeat 16#usize 0#u8
+  let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut a)
+  let s2 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s1 public_seed
+  let (s3, to_slice_mut_back1) ← lift (Array.to_slice_mut a1)
+  let s4 ← core.slice.Slice.copy_from_slice core.marker.CopyU8 s3 root
+  let a2 := to_slice_mut_back s2
+  let a3 := to_slice_mut_back1 s4
+  ok { public_seed := a2, root := a3 }
+
+/-- [blincs_ref::verifying_key::{impl core::convert::From<[u8; 48usize]> for blincs_ref::verifying_key::VerifyingKey}::{impl core::ops::function::FnOnce<([u8; 48usize],), blincs_ref::verifying_key::VerifyingKey> for blincs_ref::verifying_key::{impl core::convert::From<[u8; 48usize]> for blincs_ref::verifying_key::VerifyingKey}::from}::call_once]:
+    Source: 'src/verifying_key.rs', lines 34:4-40:5
+    Visibility: public -/
+def P.Insts.CoreOpsFunctionFnOnceTupleArrayU848VerifyingKey.call_once
+  (f : Array Std.U8 48#usize → Result verifying_key.VerifyingKey)
+  (a : Array Std.U8 48#usize) :
+  Result verifying_key.VerifyingKey
+  := do
+  verifying_key.VerifyingKey.Insts.CoreConvertFromArrayU848.from a
+
+/-- Trait implementation: [blincs_ref::verifying_key::{impl core::convert::From<[u8; 48usize]> for blincs_ref::verifying_key::VerifyingKey}::{impl core::ops::function::FnOnce<([u8; 48usize],), blincs_ref::verifying_key::VerifyingKey> for blincs_ref::verifying_key::{impl core::convert::From<[u8; 48usize]> for blincs_ref::verifying_key::VerifyingKey}::from}]
+    Source: 'src/verifying_key.rs', lines 34:4-40:5 -/
+@[reducible]
+def P.Insts.CoreOpsFunctionFnOnceTupleArrayU848VerifyingKey :
+  core.ops.function.FnOnce (Array Std.U8 48#usize → Result
+  verifying_key.VerifyingKey) (Array Std.U8 48#usize)
+  verifying_key.VerifyingKey := {
+  call_once :=
+    P.Insts.CoreOpsFunctionFnOnceTupleArrayU848VerifyingKey.call_once
+}
+
+/-- [blincs_ref::verifying_key::{impl core::convert::From<blincs_ref::verifying_key::VerifyingKey> for [u8; 48usize]}::from]:
+    Source: 'src/verifying_key.rs', lines 44:4-46:5
+    Visibility: public -/
+def ArrayU848.Insts.CoreConvertFromVerifyingKey.from
+  (key : verifying_key.VerifyingKey) : Result (Array Std.U8 48#usize) := do
+  verifying_key.VerifyingKey.to_bytes key
+
+/-- [blincs_ref::verifying_key::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::verifying_key::VerifyingKey}::try_from::{impl core::ops::function::FnOnce<(core::array::TryFromSliceError,), blincs_ref::error::Error> for blincs_ref::verifying_key::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::verifying_key::VerifyingKey}::try_from::{closure}<'_0>}::call_once]:
+    Source: 'src/verifying_key.rs', lines 53:75-53:99 -/
+def
+  verifying_key.TryFromVerifyingKeyShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError.call_once
+  (c : verifying_key.TryFromVerifyingKeyShared0SliceU8Error.try_from.closure)
+  (tupled_args : core.array.TryFromSliceError) :
+  Result error.Error
+  := do
+  ok error.Error.InvalidLength
+
+/-- Trait implementation: [blincs_ref::verifying_key::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::verifying_key::VerifyingKey}::try_from::{impl core::ops::function::FnOnce<(core::array::TryFromSliceError,), blincs_ref::error::Error> for blincs_ref::verifying_key::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::verifying_key::VerifyingKey}::try_from::{closure}<'_0>}]
+    Source: 'src/verifying_key.rs', lines 53:75-53:99 -/
+@[reducible]
+def
+  verifying_key.TryFromVerifyingKeyShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError
+  : core.ops.function.FnOnce
+  verifying_key.TryFromVerifyingKeyShared0SliceU8Error.try_from.closure
+  core.array.TryFromSliceError error.Error := {
+  call_once :=
+    verifying_key.TryFromVerifyingKeyShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError.call_once
+}
+
+/-- [blincs_ref::verifying_key::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::verifying_key::VerifyingKey}::try_from]:
+    Source: 'src/verifying_key.rs', lines 52:4-54:5
+    Visibility: public -/
+def
+  verifying_key.VerifyingKey.Insts.CoreConvertTryFromShared0SliceU8Error.try_from
+  (bytes : Slice Std.U8) :
+  Result (core.result.Result verifying_key.VerifyingKey error.Error)
+  := do
+  let r ←
+    core.array.TryFromArrayCopySlice.try_from 48#usize core.marker.CopyU8 bytes
+  let r1 ←
+    core.result.Result.map
+      P.Insts.CoreOpsFunctionFnOnceTupleArrayU848VerifyingKey r
+      (verifying_key.VerifyingKey.Insts.CoreConvertFromArrayU848.from)
+  core.result.Result.map_err
+    verifying_key.TryFromVerifyingKeyShared0SliceU8Error.try_from.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromSliceErrorError
+    r1 ()
+
+/-- [blincs_ref::verifying_key::{impl signature::verifier::MultipartVerifier<blincs_ref::sig::Signature> for blincs_ref::verifying_key::VerifyingKey}::multipart_verify]:
+    Source: 'src/verifying_key.rs', lines 60:4-70:5
+    Visibility: public -/
+def
+  verifying_key.VerifyingKey.Insts.SignatureVerifierMultipartVerifierSignature.multipart_verify
+  (self : verifying_key.VerifyingKey) (message : Slice (Slice Std.U8))
+  (candidate : sig.Signature) :
+  Result (core.result.Result Unit signature.error.Error)
+  := do
+  let b ← hazmat.verify_parts self.public_seed self.root message candidate
+  if b
+  then ok (core.result.Result.Ok ())
+  else let e ← signature.error.Error.new
+       ok (core.result.Result.Err e)
+
+/-- [blincs_ref::verifying_key::{impl signature::verifier::Verifier<blincs_ref::sig::Signature> for blincs_ref::verifying_key::VerifyingKey}::verify]:
+    Source: 'src/verifying_key.rs', lines 74:4-76:5
+    Visibility: public -/
+def verifying_key.VerifyingKey.Insts.SignatureVerifierVerifierSignature.verify
+  (self : verifying_key.VerifyingKey) (message : Slice Std.U8)
+  (candidate : sig.Signature) :
+  Result (core.result.Result Unit signature.error.Error)
+  := do
+  let s ← lift (Array.to_slice (Array.make 1#usize [ message ]))
+  verifying_key.VerifyingKey.Insts.SignatureVerifierMultipartVerifierSignature.multipart_verify
+    self s candidate
 
 end blincs_ref

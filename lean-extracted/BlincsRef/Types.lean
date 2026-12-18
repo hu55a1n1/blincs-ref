@@ -23,6 +23,29 @@ set_option maxRecDepth 2048
 
 namespace blincs_ref
 
+/-- Trait declaration: [rand_core::TryRng]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.10.1/src/lib.rs', lines 189:0-189:16
+    Name pattern: [rand_core::TryRng]
+    Visibility: public -/
+@[rust_trait "rand_core::TryRng" (parentClauses := ["coreerrorErrorInst"])]
+structure rand_core.TryRng (Self : Type _) (Self_Error : Type _) where
+  coreerrorErrorInst : core.error.Error Self_Error
+  try_next_u32 : Self → Result ((core.result.Result Std.U32 Self_Error) ×
+    Self)
+  try_next_u64 : Self → Result ((core.result.Result Std.U64 Self_Error) ×
+    Self)
+  try_fill_bytes : Self → Slice Std.U8 → Result ((core.result.Result Unit
+    Self_Error) × Self × (Slice Std.U8))
+
+/-- Trait declaration: [rand_core::TryCryptoRng]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.10.1/src/lib.rs', lines 249:0-249:30
+    Name pattern: [rand_core::TryCryptoRng]
+    Visibility: public -/
+@[rust_trait "rand_core::TryCryptoRng" (parentClauses := ["TryRngInst"])]
+structure rand_core.TryCryptoRng (Self : Type _) (Self_Clause0_Error : Type _)
+  where
+  TryRngInst : rand_core.TryRng Self Self_Clause0_Error
+
 /-- Trait declaration: [subtle::ConstantTimeEq]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 262:0-262:24
     Name pattern: [subtle::ConstantTimeEq]
@@ -48,6 +71,35 @@ structure zeroize.Zeroize (Self : Type _) where
 structure zeroize.DefaultIsZeroes (Self : Type _) where
   coremarkerCopyInst : core.marker.Copy Self
   coredefaultDefaultInst : core.default.Default Self
+
+/-- [blincs_ref::cache::Layer2Cache]
+    Source: 'src/cache.rs', lines 19:0-22:1
+    Visibility: public -/
+structure cache.Layer2Cache where
+  nodes : alloc.vec.Vec (Array Std.U8 16#usize)
+
+/-- [blincs_ref::hazmat::HMin]
+    Source: 'src/hazmat.rs', lines 41:0-41:20
+    Visibility: public -/
+@[reducible]
+def hazmat.HMin := Std.U8
+
+/-- [blincs_ref::hazmat::Layer2]
+    Source: 'src/hazmat.rs', lines 81:0-81:45
+    Visibility: public -/
+@[reducible]
+def hazmat.Layer2 := Slice (Array Std.U8 16#usize)
+
+/-- [blincs_ref::error::Error]
+    Source: 'src/error.rs', lines 10:0-21:1
+    Visibility: public -/
+@[discriminant isize]
+inductive error.Error where
+| InvalidLength : error.Error
+| KeyMismatch : error.Error
+| InvalidCache : error.Error
+| Rng : error.Error
+| SelfCheck : error.Error
 
 /-- [blincs_ref::digest::Selectors]
     Source: 'src/digest.rs', lines 11:0-16:1 -/
@@ -77,18 +129,6 @@ def fors.sign.closure := Std.U32 × Std.U32
 /-- [blincs_ref::fors::root_from_signature::{closure}]
     Source: 'src/fors.rs', lines 70:72-72:9 -/
 def fors.root_from_signature.closure := Std.U32 × Std.U32
-
-/-- [blincs_ref::hazmat::HMin]
-    Source: 'src/hazmat.rs', lines 41:0-41:20
-    Visibility: public -/
-@[reducible]
-def hazmat.HMin := Std.U8
-
-/-- [blincs_ref::hazmat::Layer2]
-    Source: 'src/hazmat.rs', lines 81:0-81:45
-    Visibility: public -/
-@[reducible]
-def hazmat.Layer2 := Slice (Array Std.U8 16#usize)
 
 /-- [blincs_ref::hazmat::LengthError]
     Source: 'src/hazmat.rs', lines 118:0-118:23
@@ -144,5 +184,56 @@ def hypertree.roots_from_signature.closure := Std.U32 × Std.U32
 /-- [blincs_ref::hypertree::sign_subtree::{closure}]
     Source: 'src/hypertree.rs', lines 38:85-40:9 -/
 def hypertree.sign_subtree.closure := Std.U32 × Std.U32
+
+/-- [blincs_ref::sig::Signature]
+    Source: 'src/sig.rs', lines 12:0-12:53
+    Visibility: public -/
+@[reducible]
+def sig.Signature := Array Std.U8 6656#usize
+
+/-- [blincs_ref::sig::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::sig::Signature}::try_from::{closure}]
+    Source: 'src/sig.rs', lines 50:43-50:67 -/
+@[reducible]
+def sig.TryFromSignatureShared0SliceU8Error.try_from.closure := Unit
+
+/-- [blincs_ref::verifying_key::VerifyingKey]
+    Source: 'src/verifying_key.rs', lines 16:0-19:1
+    Visibility: public -/
+structure verifying_key.VerifyingKey where
+  public_seed : Array Std.U8 32#usize
+  root : Array Std.U8 16#usize
+
+/-- [blincs_ref::signing_key::SigningKey]
+    Source: 'src/signing_key.rs', lines 27:0-32:1
+    Visibility: public -/
+structure signing_key.SigningKey where
+  seed : zeroize.Zeroizing (Array Std.U8 64#usize)
+  verifying_key : verifying_key.VerifyingKey
+  cache : Option cache.Layer2Cache
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::try_generate_from_rng::{closure}]
+    Source: 'src/signing_key.rs', lines 45:50-45:64 -/
+@[reducible]
+def signing_key.SigningKey.try_generate_from_rng.closure (R : Type _)
+  (Clause0_Clause0_Error : Type _) :=
+Unit
+
+/-- [blincs_ref::signing_key::{blincs_ref::signing_key::SigningKey}::sign_with::{closure}]
+    Source: 'src/signing_key.rs', lines 172:83-177:9 -/
+@[reducible]
+def signing_key.SigningKey.sign_with.closure := signing_key.SigningKey
+
+/-- [blincs_ref::signing_key::{impl signature::signer::RandomizedMultipartSigner<blincs_ref::sig::Signature> for blincs_ref::signing_key::SigningKey}::try_multipart_sign_with_rng::{closure}]
+    Source: 'src/signing_key.rs', lines 229:54-229:68 -/
+@[reducible]
+def signing_key.RandomizedMultipartSignerSigningKeySignature.try_multipart_sign_with_rng.closure
+  (R : Type _) (Clause0_Clause0_Error : Type _) :=
+Unit
+
+/-- [blincs_ref::verifying_key::{impl core::convert::TryFrom<&'_0 [u8], blincs_ref::error::Error> for blincs_ref::verifying_key::VerifyingKey}::try_from::{closure}]
+    Source: 'src/verifying_key.rs', lines 53:75-53:99 -/
+@[reducible]
+def verifying_key.TryFromVerifyingKeyShared0SliceU8Error.try_from.closure :=
+Unit
 
 end blincs_ref

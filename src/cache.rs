@@ -58,9 +58,11 @@ impl Layer2Cache {
     ///
     /// Returns [`Error::InvalidCache`] if no `h_min` in `0..=14` has this byte length.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, Error> {
-        let (nodes, []) = bytes.as_chunks::<N>() else {
+        // An `if`: Aeneas does not translate a slice pattern.
+        let (nodes, rest) = bytes.as_chunks::<N>();
+        if !rest.is_empty() {
             return Err(Error::InvalidCache);
-        };
+        }
         Layer2::new(nodes).ok_or(Error::InvalidCache)?;
         Ok(Self { nodes: nodes.to_vec() })
     }

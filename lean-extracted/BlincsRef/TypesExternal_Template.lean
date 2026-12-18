@@ -28,6 +28,13 @@ set_option maxRecDepth 2048
 @[rust_type "core::array::iter::IntoIter"]
 axiom core.array.iter.IntoIter (T : Type _) (N : Std.Usize) : Type
 
+/-- [signature::error::Error]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/signature-3.0.0/src/error.rs', lines 25:0-25:16
+    Name pattern: [signature::error::Error]
+    Visibility: public -/
+@[rust_type "signature::error::Error"]
+axiom signature.error.Error : Type
+
 /-- [subtle::Choice]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/subtle-2.6.1/src/lib.rs', lines 120:0-120:17
     Name pattern: [subtle::Choice]

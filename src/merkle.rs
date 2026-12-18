@@ -69,7 +69,9 @@ pub(crate) fn root_from_path(
     tweak: impl Fn(u32, u32) -> Tweak,
 ) -> Node {
     debug_assert!(auth.len().is_multiple_of(N));
-    for (h, sibling) in (1..).zip(auth.as_chunks::<N>().0) {
+    // An index loop: Aeneas models a range loop.
+    for i in 0..auth.len() / N {
+        let sibling = &auth[N * i..N * (i + 1)];
         let mut block = [0; 2 * N];
         let (left, right) = block.split_at_mut(N);
         if index & 1 == 1 {
@@ -80,7 +82,7 @@ pub(crate) fn root_from_path(
             right.copy_from_slice(sibling);
         }
         index >>= 1;
-        node = thf16(public_seed, &block, tweak(h, index));
+        node = thf16(public_seed, &block, tweak(i as u32 + 1, index));
     }
     node
 }
