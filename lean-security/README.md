@@ -19,7 +19,7 @@ Install `elan`. The file `lean-toolchain` selects Lean v4.36.0. The first build 
 Level 1 sources.
 
     lake build                      # the proved theorems, zero `sorry`
-    lake build BlincsSecurityTodo   # the statements that are not yet proved (type-check only)
+    lake build BlincsSecurityTodo   # the statement that is not yet proved (type-check only)
 
 `lake build` prints the axioms of the main theorems. Each one uses only `propext`,
 `Classical.choice` and `Quot.sound`.
@@ -49,8 +49,10 @@ fetched sources, with no change to them.
 | `BlincsSecurity/Unrank.lean` | `comb_eq`, `unrankComb_eq`, `unrankAgrees` (Algorithm 1 equals the Level 1 digit function) |
 | `BlincsSecurity/Verify.lean` | `parse_eq`, `forsVerify_eq`, `wotsVerifyPk_eq`, `htVerifyLayer_eq`, `verifyCore_eq`, `verify_iff` |
 | `BlincsSecurity/KeyGen.lean` | `merkleLevels_spec`, `wotsPk_eq`, `layer2Root_eq`, `keyGenInternal_pk` |
-| `BlincsSecurity/Security.lean` | `forgery`, `forgery_iff`, `verify_capped_mu_suf_cma` |
-| `BlincsSecurityTodo.lean` | Statements that are not yet proved, and `level2_capped_mu_suf_cma` |
+| `BlincsSecurity/Sign.lean` | `authPath_eq`, `dualSecrets_eq`, `forsSign_eq`, `wotsSignCapture_eq`, `htSignLayer_eq`, `signLower_eq`, `signLayer2_none_eq`, `layout`, `honest_verify`, `signInternal_of`, `signInternal_core` |
+| `BlincsSecurity/Blake3WF.lean` | `blake3Prims_wf` |
+| `BlincsSecurity/Security.lean` | `forgery`, `forgery2`, `signInternal_eq`, `verify_capped_mu_suf_cma`, `level2_capped_mu_suf_cma`, `blincs_capped_mu_suf_cma` |
+| `BlincsSecurityTodo.lean` | The statement that is not yet proved |
 
 ## Main theorems (proved)
 
@@ -59,15 +61,14 @@ fetched sources, with no change to them.
   when `verifyBytes (model p) concreteDecVK concreteDecSig` accepts the same bytes.
 - `keyGenInternal_pk`: for `WF p`, `Blincs.keyGenInternal p (ba sk ++ ba P)` gives the public key
   bytes `concreteEncVK (P, keyGenTopG0 (model p) P ((model p).prfWots sk))`.
-- `verify_capped_mu_suf_cma`: the Level 1 bound for the event `forgeryEvent p`. In this event the
-  public keys come from Level 2 `keyGenInternal`, the acceptance test is Level 2 `verify`, and
-  the signing oracle is the Level 1 signer of `model p`.
+- `signInternal_eq`: for `WF p`, `Blincs.signInternal` with no cache, on the seed `sk ∥ P` and its
+  public key, gives `concreteEncSig (signLazyG0 (model p) ..)` with the Level 1 salt.
+- `blake3Prims_wf`: `WF Blincs.blake3Prims`.
+- `level2_capped_mu_suf_cma`: for `WF p`, the Level 1 bound for the event `forgeryEvent2 p`. In
+  this event key generation, signing (no cache) and verification are the Level 2 functions.
+- `blincs_capped_mu_suf_cma`: the same bound for `Blincs.blake3Prims`, with no assumption on the
+  primitives. The terms `prfs` and `post` on its right side are the Level 1 reduction terms.
 
 ## Not yet proved
 
-- `signInternal_eq`: Level 2 `signInternal` with no cache gives the Level 1 signature bytes.
-- `signInternal_cache`: a cache from `keyGenInternal` gives the same signature.
-- `blake3Prims_wf`: `WF Blincs.blake3Prims`.
-
-`level2_capped_mu_suf_cma` states the Level 1 bound for the event in which key generation,
-signing and verification are all Level 2 functions. Its proof is complete from `signInternal_eq`.
+- `signInternal_cache`: a cache from `keyGenInternal` gives the same signature as no cache.
