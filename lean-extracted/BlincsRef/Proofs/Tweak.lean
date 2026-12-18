@@ -57,38 +57,40 @@ macro "tweak_simp" : tactic =>
 macro "tweak_bound" : tactic =>
   `(tactic| ((try simp only [Nat.shiftLeft_eq, Nat.reduceAdd]); (repeat' apply Nat.or_lt_two_pow) <;> omega))
 
-/-- `Tweak::new(domain, payload)` is `domain ≪ 54 | payload`. -/
+/-- `Tweak::new(domain, payload)` is `domain ≪ 54 | payload`. The result is below `2^58`. -/
 @[step]
 theorem tweak.Tweak.new.spec (domain payload : U64)
     (h1 : 1 ≤ domain.val) (h2 : domain.val ≤ 12) (h3 : payload.val < 2 ^ 54) :
-    tweak.Tweak.new domain payload ⦃ t => t.val = Blincs.tDom domain.val ||| payload.val ⦄ := by
+    tweak.Tweak.new domain payload ⦃ t => t.val = Blincs.tDom domain.val ||| payload.val ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.Tweak.new
   step*
   tweak_simp
-  rfl
+  exact ⟨rfl, by tweak_bound⟩
 
 @[step]
 theorem tweak.fors_prf.spec (slot tree pair : U32)
     (h1 : slot.val < 2 ^ 30) (h2 : tree.val < 16) (h3 : pair.val < 2 ^ 10) :
     tweak.fors_prf slot tree pair
-      ⦃ t => t.val = Blincs.tFprf slot.val tree.val pair.val ⦄ := by
+      ⦃ t => t.val = Blincs.tFprf slot.val tree.val pair.val ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.fors_prf
   step*
   · tweak_simp
     tweak_bound
-  · tweak_simp
+  · refine ⟨?_, t_post1⟩
+    tweak_simp
     simp only [tFprf_eq, Nat.or_assoc]
 
 @[step]
 theorem tweak.fors_leaf.spec (slot tree leaf : U32)
     (h1 : slot.val < 2 ^ 30) (h2 : tree.val < 16) (h3 : leaf.val < 2 ^ 11) :
     tweak.fors_leaf slot tree leaf
-      ⦃ t => t.val = Blincs.tLeaf slot.val tree.val leaf.val ⦄ := by
+      ⦃ t => t.val = Blincs.tLeaf slot.val tree.val leaf.val ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.fors_leaf
   step*
   · tweak_simp
     tweak_bound
-  · tweak_simp
+  · refine ⟨?_, t_post1⟩
+    tweak_simp
     simp only [tLeaf_eq, Nat.or_assoc]
 
 @[step]
@@ -96,7 +98,7 @@ theorem tweak.fors_node.spec (slot tree height index : U32)
     (h1 : slot.val < 2 ^ 30) (h2 : tree.val < 16) (h3 : 1 ≤ height.val) (h4 : height.val ≤ 11)
     (h5 : index.val < 2 ^ (11 - height.val)) :
     tweak.fors_node slot tree height index
-      ⦃ t => t.val = Blincs.tFnode slot.val tree.val height.val index.val ⦄ := by
+      ⦃ t => t.val = Blincs.tFnode slot.val tree.val height.val index.val ∧ t.val < 2 ^ 58 ⦄ := by
   have h6 : index.val < 2 ^ 11 :=
     Nat.lt_of_lt_of_le h5 (Nat.pow_le_pow_right (by decide) (by omega))
   unfold tweak.fors_node
@@ -106,7 +108,8 @@ theorem tweak.fors_node.spec (slot tree height index : U32)
   · clear h5
     tweak_simp
     tweak_bound
-  · clear h5
+  · refine ⟨?_, t_post1⟩
+    clear h5
     tweak_simp
     simp only [tFnode_eq, Nat.or_assoc]
 
@@ -114,13 +117,14 @@ theorem tweak.fors_node.spec (slot tree height index : U32)
 theorem tweak.fors_quad.spec (slot level index : U32)
     (h1 : slot.val < 2 ^ 30) (h2 : level.val < 2) (h3 : index.val < 4 >>> (2 * level.val)) :
     tweak.fors_quad slot level index
-      ⦃ t => t.val = Blincs.tFq slot.val level.val index.val ⦄ := by
+      ⦃ t => t.val = Blincs.tFq slot.val level.val index.val ∧ t.val < 2 ^ 58 ⦄ := by
   have h4 : index.val < 2 ^ 3 := Nat.lt_of_lt_of_le h3 (Nat.le_trans (Nat.shiftRight_le _ _) (by decide))
   unfold tweak.fors_quad
   step*
   · tweak_simp
     tweak_bound
-  · tweak_simp
+  · refine ⟨?_, t_post1⟩
+    tweak_simp
     simp only [tFq_eq, Nat.or_assoc]
 
 /-- `HtAddress::pack(leaf_shift)` puts `leaf` at bit `leaf_shift`, `tree` 14 bits above it and
@@ -147,12 +151,13 @@ theorem tweak.wots_prf.spec (a : tweak.HtAddress) (pair : U32)
     (h1 : a.layer.val < 3) (h2 : a.tree.val < 2 ^ 22) (h3 : a.leaf.val < 2 ^ 14)
     (h4 : pair.val < 32) :
     tweak.wots_prf a pair
-      ⦃ t => t.val = Blincs.tWprf a.layer.val a.tree.val a.leaf.val pair.val ⦄ := by
+      ⦃ t => t.val = Blincs.tWprf a.layer.val a.tree.val a.leaf.val pair.val ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.wots_prf
   step*
   · tweak_simp
     tweak_bound
-  · tweak_simp
+  · refine ⟨?_, t_post1⟩
+    tweak_simp
     simp only [tWprf_eq, Nat.or_assoc]
 
 @[step]
@@ -160,12 +165,13 @@ theorem tweak.wots_chain.spec (a : tweak.HtAddress) (chain step : U32)
     (h1 : a.layer.val < 3) (h2 : a.tree.val < 2 ^ 22) (h3 : a.leaf.val < 2 ^ 14)
     (h4 : chain.val < 64) (h5 : step.val < 4) :
     tweak.wots_chain a chain step
-      ⦃ t => t.val = Blincs.tWch a.layer.val a.tree.val a.leaf.val chain.val step.val ⦄ := by
+      ⦃ t => t.val = Blincs.tWch a.layer.val a.tree.val a.leaf.val chain.val step.val ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.wots_chain
   step*
   · tweak_simp
     tweak_bound
-  · tweak_simp
+  · refine ⟨?_, t_post1⟩
+    tweak_simp
     simp only [tWch_eq, Nat.or_assoc]
 
 @[step]
@@ -173,14 +179,15 @@ theorem tweak.wots_quad.spec (a : tweak.HtAddress) (level index : U32)
     (h1 : a.layer.val < 3) (h2 : a.tree.val < 2 ^ 22) (h3 : a.leaf.val < 2 ^ 14)
     (h4 : level.val < 3) (h5 : index.val < 16 >>> (2 * level.val)) :
     tweak.wots_quad a level index
-      ⦃ t => t.val = Blincs.tWq a.layer.val a.tree.val a.leaf.val level.val index.val ⦄ := by
+      ⦃ t => t.val = Blincs.tWq a.layer.val a.tree.val a.leaf.val level.val index.val ∧ t.val < 2 ^ 58 ⦄ := by
   have h6 : index.val < 2 ^ 4 :=
     Nat.lt_of_lt_of_le h5 (Nat.le_trans (Nat.shiftRight_le _ _) (by decide))
   unfold tweak.wots_quad
   step*
   · tweak_simp
     tweak_bound
-  · tweak_simp
+  · refine ⟨?_, t_post1⟩
+    tweak_simp
     simp only [tWq_eq, Nat.or_assoc]
 
 @[step]
@@ -188,7 +195,7 @@ theorem tweak.ht_node.spec (layer tree height index : U32)
     (h1 : layer.val < 3) (h2 : tree.val < 2 ^ 22) (h3 : 1 ≤ height.val) (h4 : height.val ≤ 14)
     (h5 : index.val < 2 ^ (14 - height.val)) :
     tweak.ht_node layer tree height index
-      ⦃ t => t.val = Blincs.tHt layer.val tree.val height.val index.val ⦄ := by
+      ⦃ t => t.val = Blincs.tHt layer.val tree.val height.val index.val ∧ t.val < 2 ^ 58 ⦄ := by
   have h6 : index.val < 2 ^ 14 :=
     Nat.lt_of_lt_of_le h5 (Nat.pow_le_pow_right (by decide) (by omega))
   unfold tweak.ht_node
@@ -198,30 +205,31 @@ theorem tweak.ht_node.spec (layer tree height index : U32)
   · clear h5
     tweak_simp
     tweak_bound
-  · clear h5
+  · refine ⟨?_, t_post1⟩
+    clear h5
     tweak_simp
     simp only [tHt_eq, Nat.or_assoc]
 
 /-! ## The four constants -/
 
-theorem tweak.K_MSG.spec : tweak.K_MSG ⦃ t => t.val = Blincs.tKMsg ⦄ := by
+theorem tweak.K_MSG.spec : tweak.K_MSG ⦃ t => t.val = Blincs.tKMsg ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.K_MSG
   step*
-  rw [t_post]; rfl
+  exact ⟨by rw [t_post]; rfl, t_post1⟩
 
-theorem tweak.H_MSG_FIN.spec : tweak.H_MSG_FIN ⦃ t => t.val = Blincs.tHMsgFin ⦄ := by
+theorem tweak.H_MSG_FIN.spec : tweak.H_MSG_FIN ⦃ t => t.val = Blincs.tHMsgFin ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.H_MSG_FIN
   step*
-  rw [t_post]; rfl
+  exact ⟨by rw [t_post]; rfl, t_post1⟩
 
-theorem tweak.KDF_SALT.spec : tweak.KDF_SALT ⦃ t => t.val = Blincs.tKdfSalt ⦄ := by
+theorem tweak.KDF_SALT.spec : tweak.KDF_SALT ⦃ t => t.val = Blincs.tKdfSalt ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.KDF_SALT
   step*
-  rw [t_post]; rfl
+  exact ⟨by rw [t_post]; rfl, t_post1⟩
 
-theorem tweak.SK_PRF.spec : tweak.SK_PRF ⦃ t => t.val = Blincs.tSkPrf ⦄ := by
+theorem tweak.SK_PRF.spec : tweak.SK_PRF ⦃ t => t.val = Blincs.tSkPrf ∧ t.val < 2 ^ 58 ⦄ := by
   unfold tweak.SK_PRF
   step*
-  rw [t_post]; rfl
+  exact ⟨by rw [t_post]; rfl, t_post1⟩
 
 end blincs_ref

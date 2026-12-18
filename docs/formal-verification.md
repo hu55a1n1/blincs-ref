@@ -13,7 +13,7 @@ to the Rust source of this crate.
 | 4 | The security bound holds for Level 2, for a signer with or without a layer-2 cache, for the BLAKE3 primitives | Proved | `lean-security/`, `blincs_cache_capped_mu_suf_cma` |
 | 5 | `hazmat::verify`, `hazmat::sign` and `hazmat::keygen` of this crate are equal to Level 2 | Proved, with the hypothesis `HashRefines` | `lean-extracted/` |
 | 5a | `VerifyingKey`, `Signature`, `SigningKey`, `Layer2Cache` and `Layer2::new` are wrappers of the functions of link 5 | Proved | `lean-extracted/`, `Proofs/Api*.lean` |
-| 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`) | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides | `src/hash.rs` |
+| 6 | The module `hash` of this crate computes the BLAKE3 primitives of Level 2 (`HashRefines`). For the three short functions: for inputs of at most 64 bytes and tweaks below `2^58` | Assumption. Tests: the vectors of Tables 9 and 10 pass on both sides | `src/hash.rs` |
 | 7 | The security bound holds for the Rust functions `hazmat::keygen`, `hazmat::sign` and `hazmat::verify` | Proved, with the hypothesis `HashRefines` | `lean-chain/`, `rust_cache_capped_mu_suf_cma` |
 | 8 | Tweak packing and selector parsing | Also proved for the Rust code with Kani | `src/proofs.rs` |
 
@@ -23,7 +23,8 @@ depends on the axioms `propext`, `Classical.choice` and `Quot.sound` only.
 ## The three top theorems of link 5
 
 `p` is the pair of hash primitives of Level 2. `HashRefines p` says that the
-four functions of the Rust module `hash` compute `p`.
+four functions of the Rust module `hash` compute `p`. For the three short
+functions it covers inputs of at most 64 bytes and tweaks below `2^58`.
 
 - `hazmat.verify.spec`: for each key, message and signature, `hazmat::verify`
   returns `Ok(())` exactly when `Blincs.verify` accepts.
@@ -85,7 +86,9 @@ cache relies on this check, as Table 5 of the specification permits.
 ## Limits of the claim
 
 - **Hash seam.** `HashRefines` is an assumption about the `blake3` crate and
-  `src/hash.rs`. A proof of it is future work.
+  `src/hash.rs`. For `prf`, `thf32` and `thf16` it covers inputs of at most 64 bytes
+  and tweaks below `2^58`. Each tweak of the crate is below `2^58`, and the tweak
+  theorems prove this. A proof of `HashRefines` is future work.
 - **Game.** In the theorem of link 7, the game samples the seeds and `opt_rand`
   uniformly, as the security proof does. The Rust code enters through the
   three `hazmat` functions. The theorem also takes the hypothesis that `usize` has 64 bits.

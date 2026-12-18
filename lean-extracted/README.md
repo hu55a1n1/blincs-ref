@@ -114,6 +114,10 @@ and `msg`, and one opaque constant `hash.model : hash.Model`. The names `hash.pr
 about a function that hashes takes a hypothesis that relates `hash.model` to the `Prims` value of
 the specification.
 
+The hypothesis is `HashRefines p`. For `prf`, `thf32` and `thf16` it covers each input of at most
+64 bytes and each tweak below `2^58`. For `msg` it covers each key and each list of message parts.
+Each tweak of the crate is below `2^58`: the tweak theorems below prove this bound.
+
 ### Axioms
 
 The package has zero axioms of its own. Each theorem of the tables below depends on the axioms
@@ -140,10 +144,10 @@ only.
 | `fors.sign.spec`, `fors.root_from_signature.spec` | The FORS functions equal `forsSign` and `forsVerify` |
 | `wots.unrank.spec` | `wots::unrank` is total, equals `wotsMtUnrank`, and each digit is at most 4 |
 | `wots.public_key.spec`, `wots.sign.spec`, `wots.public_key_from_signature.spec` | The WOTS-MT functions equal `wotsPk`, `wotsSign` and `wotsVerifyPk` |
-| `merkle.root_from_path.spec`, `merkle.treehash_step.spec`, `PassInv.final_levels` | The Merkle functions equal `rootFromPath`, `merkleLevels` and `authPath`. `root_from_path` takes the hypothesis that the number of siblings is a `u32` |
+| `merkle.root_from_path.spec`, `merkle.treehash_step.spec`, `PassInv.final_levels` | The Merkle functions equal `rootFromPath`, `merkleLevels` and `authPath`. `root_from_path` takes the hypothesis that the number of siblings is a `u32`. `root_from_path` and `treehash_step` take the hypothesis that the tweak closure returns tweaks below `2^58` |
 | `digest.message_digest.spec` | The message digest equals `hMsg` |
 | `digest.parse.spec` | For each `x : [u8; 32]`, `parse x` returns `s`. The values of `s.leaves` are `(Blincs.parse (bytesOf x)).1`. The value of `s.slot` is `(Blincs.parse (bytesOf x)).2` |
-| `tweak.Tweak.new.spec` | `Tweak::new(domain, payload)` is `tDom domain ||| payload`, for `1 ≤ domain ≤ 12` and `payload < 2^54` |
+| `tweak.Tweak.new.spec` | `Tweak::new(domain, payload)` is `tDom domain ||| payload` and is below `2^58`, for `1 ≤ domain ≤ 12` and `payload < 2^54` |
 | `tweak.K_MSG.spec`, `tweak.H_MSG_FIN.spec`, `tweak.KDF_SALT.spec`, `tweak.SK_PRF.spec` | The constant is `tKMsg`, `tHMsgFin`, `tKdfSalt`, `tSkPrf` |
 | `tweak.fors_prf.spec` | The result is `tFprf slot tree pair` |
 | `tweak.fors_leaf.spec` | The result is `tLeaf slot tree leaf` |
@@ -157,7 +161,8 @@ only.
 | `merkle.is_sibling.spec` | For `height < 32`, the result is `decide (index = (leaf >>> height) ^^^ 1)`. This is the index that `Blincs.authPath` reads |
 
 The hypotheses of each tweak theorem are the conditions of the `debug_assert!` lines of the Rust
-function. `bytesOf` converts a Rust byte array to a `ByteArray` of the specification.
+function. Each theorem about a tweak function or a tweak constant also says that the result is
+below `2^58`. `bytesOf` converts a Rust byte array to a `ByteArray` of the specification.
 
 ## Theorems about the public API
 

@@ -178,10 +178,10 @@ theorem hypertree.sign_subtree_loop.spec (hr : HashRefines p)
         exact inv.pending_pre hfirst
       · intro h u hh1 hh2 hu
         simp only [hypertree.sign_subtree.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call]
-        step with tweak.ht_node.spec as ⟨t, ht⟩
+        step with tweak.ht_node.spec as ⟨t, ht, htb⟩
         · rw [hu]
           exact shr_lt_pow14 hleaf14 (by omega)
-        exact ht
+        exact ⟨ht, htb⟩
       rw [hleaf] at hstep
       step as ⟨auth1, hcopy⟩
       · exact hstep.top_le.trans hH

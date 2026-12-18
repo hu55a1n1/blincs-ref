@@ -240,10 +240,10 @@ theorem hazmat.build_layer2_loop0.spec (hr : HashRefines p)
       · exact pend_pre h4
       · intro h u hh1 hh2 hu
         simp only [hazmat.build_layer2.closure.Insts.CoreOpsFunctionFnPairU32U32Tweak.call]
-        step with tweak.ht_node.spec as ⟨t, ht⟩
+        step with tweak.ht_node.spec as ⟨t, ht, htb⟩
         · rw [hu]
           exact shr_lt_pow14 hlt hh2
-        exact ht
+        exact ⟨ht, htb⟩
       have hstep' : TreehashStepPost (layer2Node p (bytesOf sk_seed) (bytesOf public_seed)) 14
           it.start.val pend pending1 top.val := hstep
       have hv' : Layer2Valid cur hm.val := ⟨hv.1, by rw [h3]; exact hv.2⟩

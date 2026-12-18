@@ -17,18 +17,18 @@ variable {p : Blincs.Prims}
 /-! ## The hash functions -/
 
 theorem wots_thf16_spec (hr : HashRefines p) (key : Array U8 32#usize) (input : Slice U8)
-    (t : tweak.Tweak) (h : input.length ≤ 64) :
+    (t : tweak.Tweak) (h : input.length ≤ 64) (ht : t.val < 2 ^ 58) :
     hash.thf16 key input t
       ⦃ out => bytesOf out = p.xof16 (bytesOf key) (bytesOfSlice input) t.val ⦄ := by
-  obtain ⟨out, h1, h2⟩ := hr.thf16 key input t h
+  obtain ⟨out, h1, h2⟩ := hr.thf16 key input t h ht
   rw [h1]
   simpa [WP.spec_ok] using h2
 
 theorem wots_prf_spec (hr : HashRefines p) (key : Array U8 32#usize) (input : Slice U8)
-    (t : tweak.Tweak) (h : input.length ≤ 64) :
+    (t : tweak.Tweak) (h : input.length ≤ 64) (ht : t.val < 2 ^ 58) :
     hash.prf key input t
       ⦃ out => bytesOf out = p.xof32 (bytesOf key) (bytesOfSlice input) t.val ⦄ := by
-  obtain ⟨out, h1, h2⟩ := hr.prf key input t h
+  obtain ⟨out, h1, h2⟩ := hr.prf key input t h ht
   rw [h1]
   simpa [WP.spec_ok] using h2
 
@@ -55,8 +55,8 @@ theorem wots.chain_step.spec (hr : HashRefines p) (public_seed : Array U8 32#usi
   have hs : (core.convert.num.FromU32U8.from step).val = step.val :=
     core.convert.num.FromU32U8.from_val_eq step
   simp only [lift, bind_ok]
-  step as ⟨t, ht⟩
-  apply WP.spec_mono (wots_thf16_spec hr public_seed node.to_slice t (by simp))
+  step as ⟨t, ht, htb⟩
+  apply WP.spec_mono (wots_thf16_spec hr public_seed node.to_slice t (by simp) htb)
   intro out ho
   rw [ho, ht, hi, hs, bytesOfSlice_to_slice]
 

@@ -13,10 +13,11 @@ namespace blincs_ref
 
 variable {p : Blincs.Prims}
 
-theorem hash.thf32.spec (hr : HashRefines p) (key input : Array U8 32#usize) (t : tweak.Tweak) :
+theorem hash.thf32.spec (hr : HashRefines p) (key input : Array U8 32#usize) (t : tweak.Tweak)
+    (ht : t.val < 2 ^ 58) :
     hash.thf32 key input t
       ⦃ out => bytesOf out = p.xof32 (bytesOf key) (bytesOf input) t.val ⦄ := by
-  obtain ⟨out, h1, h2⟩ := hr.thf32 key input t
+  obtain ⟨out, h1, h2⟩ := hr.thf32 key input t ht
   rw [h1]
   simpa using h2
 

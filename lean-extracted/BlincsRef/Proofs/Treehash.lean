@@ -100,7 +100,7 @@ theorem merkle.treehash_step_loop.spec {T0 : Type}
         treeNode (fun h u blk => p.xof16 (bytesOf public_seed) blk (tw h u)) lf h
           (leaf.val >>> h - 1))
     (htw : ∀ h u : U32, 1 ≤ h.val → h.val ≤ height.val → u.val = leaf.val >>> h.val →
-      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ⦄) :
+      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ∧ t.val < 2 ^ 58 ⦄) :
     merkle.treehash_step_loop inst public_seed pending height tweak 0#u32 leaf leaf_node
       ⦃ pending1 top node =>
         top.val ≤ height.val ∧ leaf.val % 2 ^ top.val = 2 ^ top.val - 1 ∧
@@ -205,6 +205,7 @@ theorem merkle.treehash_step_loop.spec {T0 : Type}
   `pending[h]` holds the left sibling `(h, (leaf >>> h) - 1)`. `PassInv.pending_pre` gives this
   condition in a treehash pass.
 - `htw`: the closure `tweak` returns `tw h u` for each node `(h, leaf >>> h)`, `1 ≤ h ≤ height`.
+  Each of these tweaks is below `2^58`.
 
 Use it with `step with merkle.treehash_step.spec inst hr tw lf`. -/
 theorem merkle.treehash_step.spec {T0 : Type}
@@ -219,7 +220,7 @@ theorem merkle.treehash_step.spec {T0 : Type}
         treeNode (fun h u blk => p.xof16 (bytesOf public_seed) blk (tw h u)) lf h
           (leaf.val >>> h - 1))
     (htw : ∀ h u : U32, 1 ≤ h.val → h.val ≤ height.val → u.val = leaf.val >>> h.val →
-      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ⦄) :
+      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ∧ t.val < 2 ^ 58 ⦄) :
     merkle.treehash_step inst public_seed pending height leaf leaf_node tweak
       ⦃ top pending' =>
         TreehashStepPost (treeNode (fun h u blk => p.xof16 (bytesOf public_seed) blk (tw h u)) lf)

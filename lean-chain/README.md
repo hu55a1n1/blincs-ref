@@ -110,7 +110,7 @@ side of the bound is the same expression.
 
 | Hypothesis | Meaning |
 |---|---|
-| `hr : HashRefines Blincs.blake3Prims` | The four functions of the Rust module `hash` compute the BLAKE3 primitives of the specification. This is an assumption. It enters each theorem as an explicit hypothesis only. |
+| `hr : HashRefines Blincs.blake3Prims` | The four functions of the Rust module `hash` compute the BLAKE3 primitives of the specification. For `prf`, `thf32` and `thf16` it covers inputs of at most 64 bytes and tweaks below `2^58`. This is an assumption. It enters each theorem as an explicit hypothesis only. |
 | `hsz : 2 ^ 64 - 1 ≤ Usize.max` | A Rust slice can hold `2^64 - 1` elements: `usize` has 64 bits. The message type of the game holds each byte list shorter than `2^64` bytes, and the game gives a message to Rust as one slice. |
 | `h : ∀ u, hmin u ≤ 14` | Each height is in the range of the Rust type `HMin`. The Level 2 theorem has the same hypothesis. |
 | `hu`, `hc` | The hypotheses of the Level 2 theorem: at most `10^15` users, and a coin distribution with a positive weight. |

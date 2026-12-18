@@ -46,7 +46,7 @@ theorem merkle.root_from_path_loop.spec {T0 : Type}
     (hlen : auth.length = 16 * k)
     (hk : k ≤ U32.max)
     (htw : ∀ (h u : U32), 1 ≤ h.val → h.val ≤ k → u.val = index.val >>> h.val →
-      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ⦄) :
+      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ∧ t.val < 2 ^ 58 ⦄) :
     merkle.root_from_path_loop inst iter public_seed node index auth tweak
       ⦃ r => bytesOf r = Blincs.rootFromPath
         (fun h u blk => p.xof16 (bytesOf public_seed) blk (tw h u)) (bytesOf node) index.val
@@ -163,7 +163,7 @@ leaf index and siblings.
 - `hlen`: `auth` holds `k` nodes of 16 bytes. This is the condition of the `debug_assert!`.
 - `hk`: the height of a node is a `u32`.
 - `htw`: the closure `tweak` returns `tw h u` for each node `(h, index >> h)` on the path,
-  `1 ≤ h ≤ k`. -/
+  `1 ≤ h ≤ k`. Each of these tweaks is below `2^58`. -/
 theorem merkle.root_from_path.spec {T0 : Type}
     (inst : core.ops.function.Fn T0 (U32 × U32) tweak.Tweak) (hr : HashRefines p)
     (tw : Nat → Nat → Nat) (k : Nat)
@@ -172,7 +172,7 @@ theorem merkle.root_from_path.spec {T0 : Type}
     (hlen : auth.length = 16 * k)
     (hk : k ≤ U32.max)
     (htw : ∀ (h u : U32), 1 ≤ h.val → h.val ≤ k → u.val = index.val >>> h.val →
-      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ⦄) :
+      inst.call tweak (h, u) ⦃ t => t.val = tw h.val u.val ∧ t.val < 2 ^ 58 ⦄) :
     merkle.root_from_path inst public_seed node index auth tweak
       ⦃ r => bytesOf r = Blincs.rootFromPath
         (fun h u blk => p.xof16 (bytesOf public_seed) blk (tw h u)) (bytesOf node) index.val

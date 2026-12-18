@@ -73,18 +73,18 @@ theorem as_flattened_spec {T : Type} {N : Usize} (s : Slice (Array T N))
 variable {p : Blincs.Prims}
 
 theorem hash.thf16.spec (hr : HashRefines p) (key : Array U8 32#usize) (input : Slice U8)
-    (t : tweak.Tweak) (h : input.length ≤ 64) :
+    (t : tweak.Tweak) (h : input.length ≤ 64) (ht : t.val < 2 ^ 58) :
     hash.thf16 key input t
       ⦃ out => bytesOf out = p.xof16 (bytesOf key) (bytesOfSlice input) t.val ⦄ := by
-  obtain ⟨out, h1, h2⟩ := hr.thf16 key input t h
+  obtain ⟨out, h1, h2⟩ := hr.thf16 key input t h ht
   rw [h1]
   simpa using h2
 
 theorem hash.prf.spec (hr : HashRefines p) (key : Array U8 32#usize) (input : Slice U8)
-    (t : tweak.Tweak) (h : input.length ≤ 64) :
+    (t : tweak.Tweak) (h : input.length ≤ 64) (ht : t.val < 2 ^ 58) :
     hash.prf key input t
       ⦃ out => bytesOf out = p.xof32 (bytesOf key) (bytesOfSlice input) t.val ⦄ := by
-  obtain ⟨out, h1, h2⟩ := hr.prf key input t h
+  obtain ⟨out, h1, h2⟩ := hr.prf key input t h ht
   rw [h1]
   simpa using h2
 

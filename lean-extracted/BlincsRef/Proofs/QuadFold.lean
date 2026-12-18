@@ -39,7 +39,7 @@ theorem merkle.quad_fold_loop0_loop0.spec {T0 : Type}
     (hstart : iter.start.val = 0) (hend : 4 * iter.end.val ≤ nodes.length)
     (hu32 : iter.end.val ≤ U32.max)
     (htw : ∀ q : U32, q.val < iter.end.val →
-      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ⦄) :
+      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ∧ t.val < 2 ^ 58 ⦄) :
     merkle.quad_fold_loop0_loop0 inst iter public_seed nodes tweak level
       ⦃ nodes' => nodes'.length = nodes.length ∧ ∀ j < iter.end.val,
         bytesOf nodes'.val[j]! =
@@ -116,7 +116,7 @@ theorem merkle.quad_fold_loop0.step_spec {T0 : Type}
     (hlen : 1 < len.val) (hend : 4 * (len.val / 4) ≤ nodes.length)
     (hu32 : len.val / 4 ≤ U32.max) (hlevel : level.val < U32.max)
     (htw : ∀ q : U32, q.val < len.val / 4 →
-      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ⦄)
+      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ∧ t.val < 2 ^ 58 ⦄)
     (hnext : ∀ (nodes1 : Slice (Array U8 16#usize)) (len1 : Usize) (level1 : U32),
       len1.val = len.val / 4 → level1.val = level.val + 1 → nodes1.length = nodes.length →
       (∀ j < len.val / 4, bytesOf nodes1.val[j]! =
@@ -183,14 +183,14 @@ theorem IsLevel.next {xs : _root_.Array ByteArray} {L L1 : List (Array U8 16#usi
 - `tw lvl q` is the tweak of the fold node `q` at level `lvl`.
 - `hlen`: the slice holds 16 nodes.
 - `htw`: the closure `tweak` returns `tw lvl q` for the 4 nodes of level 0 and the node of
-  level 1. -/
+  level 1. Each of these tweaks is below `2^58`. -/
 theorem merkle.quad_fold.spec16 {T0 : Type}
     (inst : core.ops.function.Fn T0 (U32 × U32) tweak.Tweak) (hr : HashRefines p)
     (tw : Nat → Nat → Nat) (public_seed : Array U8 32#usize)
     (nodes : Slice (Array U8 16#usize)) (tweak : T0)
     (hlen : nodes.length = 16)
     (htw : ∀ level q : U32, level.val < 2 → q.val < 4 >>> (2 * level.val) →
-      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ⦄) :
+      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ∧ t.val < 2 ^ 58 ⦄) :
     merkle.quad_fold inst public_seed nodes tweak
       ⦃ a nodes' => nodes'.length = 16 ∧ bytesOf a =
         (Blincs.quadLevel p (bytesOf public_seed) (tw 1)
@@ -242,14 +242,14 @@ theorem merkle.quad_fold.spec16 {T0 : Type}
 - `tw lvl q` is the tweak of the fold node `q` at level `lvl`.
 - `hlen`: the slice holds 64 nodes.
 - `htw`: the closure `tweak` returns `tw lvl q` for the 16 nodes of level 0, the 4 nodes of
-  level 1 and the node of level 2. -/
+  level 1 and the node of level 2. Each of these tweaks is below `2^58`. -/
 theorem merkle.quad_fold.spec64 {T0 : Type}
     (inst : core.ops.function.Fn T0 (U32 × U32) tweak.Tweak) (hr : HashRefines p)
     (tw : Nat → Nat → Nat) (public_seed : Array U8 32#usize)
     (nodes : Slice (Array U8 16#usize)) (tweak : T0)
     (hlen : nodes.length = 64)
     (htw : ∀ level q : U32, level.val < 3 → q.val < 16 >>> (2 * level.val) →
-      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ⦄) :
+      inst.call tweak (level, q) ⦃ t => t.val = tw level.val q.val ∧ t.val < 2 ^ 58 ⦄) :
     merkle.quad_fold inst public_seed nodes tweak
       ⦃ a nodes' => nodes'.length = 64 ∧ bytesOf a =
         (Blincs.quadLevel p (bytesOf public_seed) (tw 2)
